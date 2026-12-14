@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShuttleMatch</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182f28;
+      --muted: #4a6257;
+      --accent: #176348;
+      --line: #cddbd2;
+      --surface: #fff;
+      --background: #f1f5f0;
+      --warning: #793617;
+      font: 16px/1.55 system-ui, "Malgun Gothic", sans-serif;
+      color: var(--ink);
+      background: var(--background);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(1.55rem, 4vw, 2.25rem); letter-spacing: -.04em; }
+    h2 { font-size: 1.25rem; }
+    h3 { font-size: 1.06rem; }
+    button, input, select { font: inherit; }
+    button, input, select { min-height: 2.55rem; border: 1px solid var(--line); border-radius: .55rem; }
+    button { padding: .4rem .8rem; background: var(--surface); color: var(--ink); cursor: pointer; }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: white; }
+    button.danger { color: var(--warning); }
+    button:disabled { opacity: .58; cursor: default; }
+    :focus-visible { outline: 3px solid #2c805f; outline-offset: 2px; }
+    input, select { padding: .35rem .55rem; background: white; color: var(--ink); min-width: 0; }
+    input[type="checkbox"] { min-height: auto; width: 1rem; height: 1rem; accent-color: var(--accent); }
+    header, main { max-width: 76rem; margin: auto; padding: 0 clamp(.85rem, 3vw, 2rem); }
+    header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: 1.2rem; flex-wrap: wrap; }
+    main { padding-bottom: 2rem; }
+    .actions, .fields { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+    .spread { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+    .stack { display: grid; gap: .85rem; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: .8rem; padding: 1rem; }
+    .layout { display: grid; gap: .85rem; align-items: start; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .courts { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+    .court-slot { container-type: inline-size; display: grid; min-width: 0; }
+    .court {
+      border: 1px solid var(--line); border-radius: .65em; padding: .75em;
+      background: #f7faf7; min-width: 0; gap: .85em;
+      font-size: min(1rem, calc(100cqi / 16));
+    }
+    .court h3 { font-size: 1.06em; }
+    .court .spread { gap: .6em; }
+    .court .actions { gap: .5em; }
+    .court button { min-height: 2.55em; padding: .4em .8em; border-radius: .55em; }
+    .court .line { padding-block: .6em; }
+    .court .line:last-child { padding-bottom: 0; }
+    .teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6em; }
+    .team { border-left: .17em solid #7cab94; padding-left: .55em; min-width: 0; }
+    .team:nth-child(2) { border-color: #a68d51; }
+    .team-label, .muted { color: var(--muted); font-size: .9rem; }
+    .court .team-label, .court .muted { font-size: .9em; }
+    .names { font-weight: 650; overflow-wrap: anywhere; }
+    .board-name { display: block; text-align: center; }
+    .court-player { text-align: center; }
+    .court-player-name { display: flex; align-items: last baseline; justify-content: center; gap: .3em; }
+    .court-player-name .names { min-width: 0; }
+    .court .player-status { flex: none; font-size: .6em; white-space: nowrap; }
+    .list { margin: 0; padding-left: 1.5rem; }
+    .list li + li { margin-top: .55rem; }
+    .line { padding-block: .6rem; border-bottom: 1px solid var(--line); min-width: 0; overflow-wrap: anywhere; }
+    .line:last-child { border-bottom: 0; padding-bottom: 0; }
+    .line .actions { margin-top: .35rem; }
+    .field { display: grid; gap: .25rem; min-width: 0; }
+    .start-toolbar { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+    .start-registration { margin-inline-start: auto; }
+    .start-registration .fields, .start-registration .actions { justify-content: flex-end; }
+    .attendance-select { max-width: 100%; }
+    .attendance-batch { border: 0; margin: 0; padding: 0; min-width: 0; }
+    .attendance-check { display: inline-flex; align-items: center; gap: .3rem; }
+    .attendance-count { margin-inline-start: auto; font-weight: 650; white-space: nowrap; }
+    .fields { align-items: end; }
+    .field input[type="number"] { width: 6.5rem; }
+    .field select { max-width: 100%; }
+    .rematch-slot { grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: .75rem; }
+    .message { margin-bottom: .85rem; padding: .65rem .8rem; border-radius: .55rem; background: #e2efe5; }
+    .message.error { color: var(--warning); background: #f8e9df; }
+    .message:empty { display: none; }
+    .recover { margin: 0 0 .85rem; }
+    dialog { width: min(34rem, calc(100% - 2rem)); padding: 1.1rem; border: 1px solid var(--line); border-radius: .75rem; color: var(--ink); }
+    dialog::backdrop { background: #10261bc0; }
+    dialog p { overflow-wrap: anywhere; }
+    @media (max-width: 46rem) { .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ShuttleMatch</h1>
+  </header>
+  <main>
+    <p id="message" class="message" role="status" aria-live="polite"></p>
+    <button id="recover" class="recover primary" type="button" hidden>최신 상태 조회</button>
+    <div id="content"></div>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <form id="dialog-form" class="stack"></form>
+  </dialog>
+  <script>
+    'use strict';
+
+    const labels = {
+      waiting: '대기', playing: '경기 중', resting: '휴식', left: '귀가',
+      active: '진행 중', closing: '종료 정리 중', closed: '종료됨',
+      balanced_random: '균형 랜덤', random: '완전 랜덤',
+      male: '남성', female: '여성'
+    };
+    const attendance = new Map();
+    const completeRearmAt = new Map();
+    const COMPLETE_REARM_MS = 1000;
+    const content = document.getElementById('content');
+    const message = document.getElementById('message');
+    const recover = document.getElementById('recover');
+    const dialog = document.getElementById('dialog');
+    const dialogForm = document.getElementById('dialog-form');
+    let snapshot = null;
+    let rosterArea = null;
+    let recentAssignmentIds = [];
+    const startSettings = { courtCount: '1', mode: 'balanced_random' };
+    let phase = 'unknown';
+    let operation = 0;
+    let notice = '';
+    let noticeIsError = false;
+
+    function element(tag, text, className) {
+      const node = document.createElement(tag);
+      if (text !== undefined) node.textContent = text;
+      if (className) node.className = className;
+      return node;
+    }
+
+    function section(title) {
+      const area = element('section', undefined, 'card stack');
+      area.append(element('h2', title));
+      return area;
+    }
+
+    function button(title, action, className, mutation = true) {
+      const control = element('button', title, className);
+      control.type = 'button';
+      control.addEventListener('click', action);
+      if (mutation) control.dataset.mutation = '';
+      return control;
+    }
+
+    function field(title, control) {
+      const label = element('label', undefined, 'field');
+      label.append(element('span', title), control);
+      return label;
+    }
+
+    function input(type, value, attributes = {}) {
+      const control = element('input');
+      control.type = type;
+      if (value !== undefined) control.value = value;
+      Object.assign(control, attributes);
+      control.dataset.mutation = '';
+      return control;
+    }
+
+    function select(options, value) {
+      const control = element('select');
+      for (const [key, title] of options) {
+        const option = element('option', title);
+        option.value = key;
+        control.append(option);
+      }
+      if (value !== undefined) control.value = value;
+      control.dataset.mutation = '';
+      return control;
+    }
+
+    function submit(title) {
+      const control = element('button', title, 'primary');
+      control.type = 'submit';
+      control.dataset.mutation = '';
+      return control;
+    }
+
+    function setPhase(nextPhase, nextNotice, isError = false) {
+      phase = nextPhase;
+      notice = nextNotice;
+      noticeIsError = isError;
+      syncControls();
+    }
+
+    function syncControls() {
+      message.textContent = notice;
+      message.classList.toggle('error', noticeIsError);
+      recover.hidden = phase !== 'unknown';
+      recover.disabled = !navigator.onLine;
+      for (const control of document.querySelectorAll('[data-mutation]')) {
+        const rearmAt = completeRearmAt.get(control.dataset.completeCourt) ?? 0;
+        control.disabled = phase !== 'ready' || !navigator.onLine || Date.now() < rearmAt;
+      }
+    }
+
+    function invalidate() {
+      if (dialog.open) dialog.close();
+      setPhase('unknown', '최신 상태를 확인할 수 없습니다. 변경을 멈추고 최신 상태를 조회하세요.', true);
+    }
+
+    function rpc(method, command, onResult) {
+      const current = ++operation;
+      const finish = (result) => {
+        if (current !== operation) return;
+        operation += 1;
+        clearTimeout(timeout);
+        onResult(result);
+      };
+      const timeout = setTimeout(() => finish(null), 15000);
+      try {
+        const runner = google.script.run.withSuccessHandler(finish).withFailureHandler(() => finish(null));
+        if (method === 'getSnapshot') runner.getSnapshot();
+        else runner.applyCommand(command);
+      } catch {
+        finish(null);
+      }
+    }
+
+    function accept(result, previous = null) {
+      if (!previous || result.session_id !== previous.session_id || result.state?.status === 'closed') {
+        recentAssignmentIds = [];
+      }
+      if (result.state && result.state.status !== 'closed') {
+        attendance.clear();
+        startSettings.courtCount = '1';
+        startSettings.mode = 'balanced_random';
+      } else {
+        const activeIds = new Set(result.players.filter((person) => person.is_active).map((person) => person.player_id));
+        for (const playerId of attendance.keys()) {
+          if (!activeIds.has(playerId)) attendance.delete(playerId);
+        }
+      }
+      snapshot = result;
+      render(previous);
+      setPhase('ready', '');
+    }
+
+    function recoverSnapshot() {
+      if (!navigator.onLine || phase === 'loading' || phase === 'saving') return;
+      setPhase('loading', '저장된 상태를 불러오는 중입니다.');
+      rpc('getSnapshot', null, (result) => {
+        if (result?.ok === true && typeof result.view_token === 'string') {
+          accept(result);
+        } else {
+          invalidate();
+          if (result?.message) setPhase('unknown', result.message, true);
+        }
+      });
+    }
+
+    function save(action, args = {}, afterSave) {
+      if (phase !== 'ready' || !navigator.onLine || !snapshot) return;
+      setPhase('saving', '변경을 저장하는 중입니다.');
+      rpc('applyCommand', {
+        ...args, action, compact: true, view_token: snapshot.view_token, session_id: snapshot.session_id
+      }, (result) => {
+        if (result?.ok === true && result.saved === true && typeof result.view_token === 'string') {
+          if (action === 'complete') {
+            const previousMatches = new Set(snapshot.state.courts.map((item) => item.match?.match_id));
+            const currentMatches = result.state.courts.flatMap(({ match }) => match ? [match.match_id] : []);
+            recentAssignmentIds = currentMatches.filter((id) =>
+              recentAssignmentIds.includes(id) || !previousMatches.has(id));
+            const court = String(args.court_number);
+            completeRearmAt.set(court, Date.now() + COMPLETE_REARM_MS);
+            setTimeout(syncControls, COMPLETE_REARM_MS);
+          }
+          const previous = snapshot;
+          if (result.player) {
+            const players = previous.players.slice();
+            const index = players.findIndex((player) => player.player_id === result.player.player_id);
+            if (index < 0) players.push(result.player);
+            else players[index] = result.player;
+            accept({ ...result, state: previous.state, players }, previous);
+          } else {
+            accept({ ...result, players: result.players ?? previous.players }, previous);
+          }
+          afterSave?.(snapshot);
+        } else if (result?.ok === false && result.uncertain === false && !result.refresh_required) {
+          setPhase('ready', result.message || '변경 요청이 거절되었습니다.', true);
+        } else {
+          invalidate();
+          if (result?.message) setPhase('unknown', result.message, true);
+        }
+      });
+    }
+
+    function showDialog(title, build) {
+      if (phase !== 'ready') return;
+      const heading = element('h2', title);
+      heading.id = 'dialog-title';
+      dialogForm.replaceChildren(heading);
+      dialogForm.onsubmit = (event) => event.preventDefault();
+      build(dialogForm);
+      syncControls();
+      dialog.showModal();
+    }
+
+    function confirmAction(title, description, action, label = '확인') {
+      showDialog(title, (form) => {
+        let submitted = false;
+        const actions = element('div', undefined, 'actions');
+        actions.append(button('돌아가기', () => dialog.close(), '', false), submit(label));
+        const message = element('p', description);
+        message.style.whiteSpace = 'pre-wrap';
+        form.append(message, actions);
+        form.onsubmit = (event) => {
+          event.preventDefault();
+          if (submitted || !dialog.open || phase !== 'ready') return;
+          submitted = true;
+          dialog.close();
+          action();
+        };
+      });
+    }
+
+    function render(previous) {
+      content.className = 'stack';
+      if (!snapshot) return;
+      const { state, players } = snapshot;
+      if (previous && state === previous.state && rosterArea) {
+        const updatedRoster = renderRoster(players, state);
+        rosterArea.replaceWith(updatedRoster);
+        rosterArea = updatedRoster;
+        return;
+      }
+      if (state && state.status !== 'closed') {
+        const board = renderBoard(state);
+        const settings = renderSettings(state);
+        const assignmentNotice = renderAssignmentNotice(state);
+        const sections = [board, assignmentNotice, settings];
+        if (state.status === 'active') {
+          if (!rosterArea || previous?.state?.status !== 'active' || players !== previous.players ||
+              state.participants.length !== previous.state.participants.length ||
+              state.participants.some((person, index) => {
+                const prior = previous.state.participants[index];
+                return person.player_id !== prior.player_id || person.status !== prior.status;
+              })) {
+            rosterArea = renderRoster(players, state);
+          }
+          content.replaceChildren(...sections, rosterArea);
+        } else {
+          rosterArea = null;
+          content.replaceChildren(...sections);
+        }
+      } else {
+        rosterArea = renderRoster(players, state);
+        content.replaceChildren(rosterArea);
+      }
+    }
+
+    function renderAssignmentNotice(state) {
+      const assignments = state.courts.filter(({ match }) => match && recentAssignmentIds.includes(match.match_id));
+      const names = displayNames(state.participants);
+      const area = section('새 경기 배정');
+      area.classList.add('assignment-notice');
+      const list = element('ul', undefined, 'list');
+      const empty = element('p', '새 경기 배정 공지가 없습니다.', 'muted');
+      empty.hidden = assignments.length > 0;
+      list.hidden = assignments.length === 0;
+      for (const { court_number, match } of assignments) {
+        const teamA = match.team_a.map(names).join(' · ');
+        const teamB = match.team_b.map(names).join(' · ');
+        const item = element('li');
+        const row = element('div', undefined, 'spread');
+        const close = button('공지 닫기', () => {
+          recentAssignmentIds = recentAssignmentIds.filter((id) => id !== match.match_id);
+          const nextFocus = item.nextElementSibling?.querySelector('button') ??
+            item.previousElementSibling?.querySelector('button');
+          item.remove();
+          if (!list.childElementCount) {
+            list.hidden = true;
+            empty.hidden = false;
+            empty.tabIndex = -1;
+          }
+          (nextFocus ?? empty).focus();
+        }, '', false);
+        close.setAttribute('aria-label', court_number + '번 코트 공지 닫기');
+        row.append(element('span', court_number + '번 코트 · A팀 ' + teamA + ' / B팀 ' + teamB), close);
+        item.append(row);
+        list.append(item);
+      }
+      area.append(list, empty);
+      return area;
+    }
+
+    function displayNames(participants) {
+      const grouped = new Map();
+      for (const player of participants) {
+        if (!grouped.has(player.name)) grouped.set(player.name, []);
+        grouped.get(player.name).push(player.player_id);
+      }
+      const names = new Map();
+      for (const [name, ids] of grouped) {
+        ids.sort();
+        ids.forEach((id, index) => names.set(id, ids.length === 1 ? name : name + ' (' + (index + 1) + ')'));
+      }
+      return (id) => names.get(id) ?? '';
+    }
+
+    function renderBoard(state) {
+      const board = element('div', undefined, 'layout');
+      const courtsArea = section('경기 현황');
+      courtsArea.append(element('p', labels[state.status], 'muted'));
+      const courts = element('div', undefined, 'courts');
+      const names = displayNames(state.participants);
+      const participants = new Map(state.participants.map((person) => [person.player_id, person]));
+      for (const court of state.courts.filter((item) => item.status !== 'disabled')) {
+        const slot = element('div', undefined, 'court-slot');
+        slot.append(renderCourt(court, participants, names, state.status, state.queue));
+        courts.append(slot);
+      }
+      courtsArea.append(courts);
+
+      const side = element('aside', undefined, 'stack');
+      const queue = section('대기 순서');
+      const list = element('ol', undefined, 'list');
+      for (const id of state.queue) {
+        const person = participants.get(id);
+        const item = element('li');
+        item.append(element('span', names(id), 'names board-name'));
+        if (state.status === 'active') item.append(statusActions(person));
+        list.append(item);
+      }
+      queue.append(state.queue.length ? list : element('p', '대기자가 없습니다.', 'muted'));
+      side.append(queue);
+      const resting = state.participants.filter((person) => person.status === 'resting');
+      if (resting.length) {
+        const area = section(labels.resting);
+        for (const person of resting) {
+          const row = element('div', undefined, 'line');
+          row.append(element('span', names(person.player_id), 'names board-name'));
+          if (state.status === 'active') row.append(statusActions(person));
+          area.append(row);
+        }
+        side.append(area);
+      }
+      board.append(courtsArea, side);
+      return board;
+    }
+
+    function renderCourt(court, people, names, sessionStatus, queue) {
+      const card = element('article', undefined, 'court stack');
+      const { match } = court;
+      const heading = element('div', undefined, 'spread');
+      heading.append(
+        element('h3', court.court_number + '번 코트'),
+        element('span', court.status === 'retiring' ? '감축 예정' : match ? '경기 중' : '배정 대기', 'muted')
+      );
+      card.append(heading);
+      if (!match) return card;
+      const args = { court_number: court.court_number, match_id: match.match_id };
+      const details = element('div', undefined, 'teams');
+      const teams = [match.team_a, match.team_b];
+      teams.forEach((ids, index) => {
+        const team = element('div', undefined, 'team');
+        team.append(element('p', (index ? 'B' : 'A') + '팀', 'team-label'));
+        for (const id of ids) {
+          const pending = people.get(id).pending_status;
+          const player = element('div', undefined, 'line court-player');
+          const name = element('div', undefined, 'court-player-name');
+          const displayName = names(id);
+          name.append(element('span', displayName, 'names'));
+          if (sessionStatus === 'active') {
+            const status = button('상태 변경', () => playerMatchDialog(args, people.get(id), displayName), 'player-status');
+            status.setAttribute('aria-label', displayName + ' 상태 변경');
+            name.append(status);
+          }
+          player.append(name);
+          if (pending) player.append(element('p', labels[pending] + ' 예정', 'muted'));
+          team.append(player);
+        }
+        details.append(team);
+      });
+      card.append(details);
+      const actions = element('div', undefined, 'actions');
+      const description = '코트 번호 : ' + court.court_number + '번\n' +
+        teams.map((ids) => ids.map(names).join(', ')).join('  Vs. ');
+      const complete = button('경기 종료', (event) => {
+        if (event.detail > 1 || Date.now() < (completeRearmAt.get(String(court.court_number)) ?? 0)) return;
+        confirmAction('경기 종료', description, () => save('complete', {
+          ...args, payload: { confirmed: true }
+        }), '경기 종료');
+      }, 'primary');
+      complete.dataset.completeCourt = String(court.court_number);
+      actions.append(complete);
+      if (sessionStatus === 'active') actions.append(button('팀 변경', () => rematchDialog(args, match, names, queue)));
+      card.append(actions);
+      return card;
+    }
+
+    function statusActions(player) {
+      const actions = element('div', undefined, 'actions');
+      const change = (status) => save('set_status', {
+        player_id: player.player_id, expected: { status: player.status }, payload: { status }
+      });
+      if (player.status === 'waiting') actions.append(button('휴식', () => change('resting')));
+      if (player.status === 'resting') actions.append(button('복귀', () => change('waiting')));
+      actions.append(button('귀가', () =>
+        confirmAction('귀가 처리', player.name + '님의 당일 출석을 귀가 처리할까요?', () => change('left'), '귀가 처리'), 'danger'));
+      return actions;
+    }
+
+    function playerMatchDialog(args, person, displayName) {
+      showDialog(displayName + ' · 경기 중 상태 변경', (form) => {
+        const status = select([['resting', '휴식'], ['left', '귀가']], person.pending_status ?? 'resting');
+        const timing = select([['schedule_status', '현재 경기 종료 후 적용'], ['leave_match', '즉시 이탈 · 재배정']]);
+        const actions = element('div', undefined, 'actions');
+        actions.append(button('돌아가기', () => dialog.close(), '', false), submit('상태 적용'));
+        form.append(field('적용 시점', timing), field('변경할 상태', status), actions);
+        form.onsubmit = (event) => {
+          event.preventDefault();
+          dialog.close();
+          save(timing.value, {
+            ...args, player_id: person.player_id, expected: { pending_status: person.pending_status },
+            payload: { status: status.value }
+          });
+        };
+      });
+    }
+
+    function rematchDialog(args, match, names, queue) {
+      showDialog(args.court_number + '번 코트 팀 변경', (form) => {
+        const methods = [['current', '현재 매칭 모드'], ['random', '완전 랜덤'], ['manual', '직접 편성']];
+        const method = select(methods, 'manual');
+        const manual = element('div', undefined, 'stack');
+        const courtOptions = [...match.team_a, ...match.team_b].map((id) => [id, names(id)]);
+        const waitingOptions = queue.map((id, index) => [id, '대기 ' + (index + 1) + '번 · ' + names(id)]);
+        const controls = [match.team_a, match.team_b].map((team, teamIndex) => {
+          const title = teamIndex === 0 ? 'A팀' : 'B팀';
+          const group = element('div', undefined, 'stack');
+          manual.append(group);
+          return team.map((id, index) => {
+            const player = select([]);
+            for (const [label, options] of [['현재 경기 인원', courtOptions], ['대기 인원', waitingOptions]]) {
+              if (!options.length) continue;
+              const optionGroup = element('optgroup');
+              optionGroup.label = label;
+              for (const [value, name] of options) {
+                const option = element('option', name);
+                option.value = value;
+                optionGroup.append(option);
+              }
+              player.append(optionGroup);
+            }
+            player.value = id;
+            player.setAttribute('aria-label', title + ' ' + (index + 1) + '번째 선수');
+            const row = field(title, player);
+            row.classList.add('rematch-slot');
+            group.append(row);
+            return player;
+          });
+        });
+        if (queue.length) {
+          manual.prepend(element('p', '코트에서 빠지는 선수는 교체 대기자의 순번으로 이동하며, 휴식·귀가 예정은 해제됩니다.', 'muted'));
+        }
+        const updateMethod = () => {
+          const isManual = method.value === 'manual';
+          manual.hidden = !isManual;
+          manual.style.display = isManual ? '' : 'none';
+          feedback.textContent = '';
+        };
+        const feedback = element('p', '', 'muted');
+        feedback.setAttribute('role', 'status');
+        method.addEventListener('change', updateMethod);
+        updateMethod();
+        const actions = element('div', undefined, 'actions');
+        actions.append(button('돌아가기', () => dialog.close(), '', false), submit('팀 변경'));
+        form.append(field('편성 방식', method), manual, feedback, actions);
+        form.onsubmit = (event) => {
+          event.preventDefault();
+          const payload = { method: method.value };
+          const expected = { team_a: match.team_a, team_b: match.team_b };
+          if (method.value === 'manual') {
+            [payload.team_a, payload.team_b] = controls.map((team) => team.map((player) => player.value));
+            const selected = [...payload.team_a, ...payload.team_b];
+            const selectedIds = new Set(selected);
+            if (selectedIds.size !== selected.length) {
+              feedback.textContent = '같은 선수는 한 자리만 선택할 수 있습니다.';
+              return;
+            }
+            const outgoing = courtOptions.map(([id]) => id).filter((id) => !selectedIds.has(id));
+            const waitingIds = new Set(queue);
+            payload.replacements = selected.filter((id) => waitingIds.has(id))
+              .map((id, index) => ({ outgoing_id: outgoing[index], incoming_id: id }));
+          }
+          dialog.close();
+          save('rematch', { ...args, expected, payload });
+        };
+      });
+    }
+
+    function courtFields(courtCount, matchingMode) {
+      const fields = element('div', undefined, 'fields');
+      const courts = input('number', courtCount, { min: 1, max: 8, step: 1, required: true });
+      const mode = select([['balanced_random', labels.balanced_random], ['random', labels.random]], matchingMode);
+      fields.append(field('목표 코트 수', courts), field('매칭 모드', mode));
+      return { fields, courts, mode };
+    }
+
+    function renderSettings(state) {
+      const area = section('운영 설정');
+      if (state.status === 'active') {
+        const form = element('form', undefined, 'fields');
+        const { fields, courts, mode } = courtFields(state.target_court_count, state.matching_mode);
+        const expected = { target_court_count: state.target_court_count, matching_mode: state.matching_mode };
+        form.append(fields, submit('설정 저장'));
+        form.onsubmit = (event) => {
+          event.preventDefault();
+          save('settings', { expected, payload: { target_court_count: courts.valueAsNumber, matching_mode: mode.value } });
+        };
+        area.append(form);
+      }
+      const close = button('모임 종료', () => confirmAction(
+        '모임 종료', '모임을 종료하고 진행 중인 경기, 대기열, 당일 출석을 비울까요?',
+        () => save('close', { expected: { status: state.status }, payload: { confirmed: true } }), '모임 종료'
+      ), 'danger');
+      const actions = element('div', undefined, 'actions');
+      actions.append(close);
+      area.append(actions);
+      return area;
+    }
+
+    function renderStart(players) {
+      const form = element('form', undefined, 'stack');
+      form.id = 'start-session-form';
+      const { fields, courts, mode } = courtFields(startSettings.courtCount, startSettings.mode);
+      courts.addEventListener('input', () => { startSettings.courtCount = courts.value; });
+      mode.addEventListener('change', () => { startSettings.mode = mode.value; });
+      form.append(fields);
+      form.onsubmit = (event) => {
+        event.preventDefault();
+        const selected = players.filter((person) => person.is_active && attendance.has(person.player_id)).map((person) => ({
+          player_id: person.player_id, status: attendance.get(person.player_id)
+        }));
+        if (selected.length > 40) {
+          setPhase('ready', '출석자는 최대 40명까지 선택할 수 있습니다.', true);
+          return;
+        }
+        save('start_session', { court_count: courts.valueAsNumber, mode: mode.value, attendance: selected });
+      };
+      return form;
+    }
+
+    function rosterFields(person) {
+      const fields = element('div', undefined, 'fields');
+      const name = input('text', person?.name ?? '', { required: true });
+      const years = input('number', person ? Math.floor(person.experience_months / 12) : undefined, { min: 0, step: 1, required: true });
+      const months = input('number', person ? person.experience_months % 12 : undefined, { min: 0, max: 11, step: 1, required: true });
+      const gender = select([['', '선택'], ['male', '남성'], ['female', '여성']], person?.gender ?? '');
+      gender.required = true;
+      fields.append(field('이름', name), field('구력(년)', years), field('구력(개월)', months), field('성별', gender));
+      return { fields, data: () => ({ name: name.value, years: years.valueAsNumber, months: months.valueAsNumber, gender: gender.value }) };
+    }
+
+    function setAttendance(playerId, status) {
+      if (status) attendance.set(playerId, status);
+      else attendance.delete(playerId);
+    }
+
+    function renderAttendanceBatch(entries) {
+      const toolbar = element('div', undefined, 'actions');
+      const all = input('checkbox');
+      const label = element('label', undefined, 'attendance-check');
+      label.append(all, element('span', '전체 선택'));
+      const actions = element('fieldset', undefined, 'actions attendance-batch');
+      const count = element('output', undefined, 'attendance-count');
+      const syncAttendanceCount = () => {
+        const participating = entries.filter(({ playerId }) => attendance.has(playerId)).length;
+        count.textContent = '참여 인원 ' + participating + '명';
+      };
+      const syncSelection = () => {
+        const count = entries.filter(({ check }) => check.checked).length;
+        all.checked = count === entries.length;
+        all.indeterminate = count > 0 && count < entries.length;
+        actions.disabled = count === 0;
+      };
+      all.addEventListener('change', () => {
+        entries.forEach(({ check }) => { check.checked = all.checked; });
+        syncSelection();
+      });
+      entries.forEach(({ check, status }) => {
+        check.addEventListener('change', syncSelection);
+        status.addEventListener('change', syncAttendanceCount);
+      });
+      const applyStatus = (value) => {
+        for (const { playerId, check, status } of entries) {
+          if (!check.checked) continue;
+          status.value = value;
+          setAttendance(playerId, value);
+        }
+        syncAttendanceCount();
+      };
+      actions.append(
+        button('선택 인원 참여', () => applyStatus('waiting')),
+        button('선택 인원 미참여', () => applyStatus(''))
+      );
+      toolbar.append(label, actions, count);
+      syncSelection();
+      syncAttendanceCount();
+      return toolbar;
+    }
+
+    function renderRoster(players, state) {
+      const starting = !state || state.status === 'closed';
+      const activePlayers = players.filter((person) => person.is_active);
+      const area = section(starting ? '새 모임 관리' : '참가자 명단');
+      const form = element('form', undefined, starting ? 'stack start-registration' : 'stack');
+      const { fields, data } = rosterFields();
+      const actions = element('div', undefined, 'actions');
+      actions.append(submit('명단 등록'));
+      if (starting) {
+        const start = submit('현재 출석인원으로 모임시작');
+        start.classList.remove('primary');
+        start.setAttribute('form', 'start-session-form');
+        actions.append(start);
+      }
+      form.append(fields, actions);
+      form.onsubmit = (event) => {
+        event.preventDefault();
+        save('register_player', data(), (result) => {
+          const registered = result.players.find((player) => player.player_id === result.registered_player_id);
+          if (!registered || result.state?.status !== 'active') return;
+          if (result.state.participants.length >= 40) {
+            setPhase('ready', '명단 등록이 완료되었습니다. 이번 모임의 출석 인원이 40명입니다.');
+            return;
+          }
+          setPhase('ready', '명단 등록이 완료되었습니다. 참석을 누르면 대기열에 추가됩니다.');
+        });
+      };
+      if (starting) {
+        const toolbar = element('div', undefined, 'start-toolbar');
+        toolbar.append(renderStart(activePlayers), form);
+        area.append(toolbar, element('h3', '참가자 명단'));
+      } else {
+        area.append(form);
+      }
+      const list = element('div');
+      const attendanceEntries = [];
+      const names = displayNames(activePlayers);
+      const attending = new Map(state?.participants.map((person) => [person.player_id, person]) ?? []);
+      for (const person of activePlayers) {
+        const row = element('div', undefined, 'spread line');
+        const summary = element('div');
+        summary.append(element('p', names(person.player_id), 'names'));
+        const experience = Math.floor(person.experience_months / 12) + '년 ' + (person.experience_months % 12) + '개월';
+        summary.append(element('p', experience + ' · ' + labels[person.gender], 'muted'));
+        const participant = attending.get(person.player_id);
+        if (state?.status === 'active') {
+          summary.append(element('p', participant ? labels[participant.status] : '미출석', 'muted'));
+        }
+        row.append(summary);
+        const controls = element('div', undefined, 'actions');
+        if (starting) {
+          const check = input('checkbox');
+          check.setAttribute('aria-label', names(person.player_id) + ' 일괄 변경 선택');
+          const status = select([
+            ['', '미참여'], ['waiting', '참여']
+          ], attendance.get(person.player_id) ?? '');
+          status.className = 'attendance-select';
+          status.setAttribute('aria-label', names(person.player_id) + ' 출석 상태');
+          status.addEventListener('change', () => setAttendance(person.player_id, status.value));
+          attendanceEntries.push({ playerId: person.player_id, check, status });
+          controls.append(check, status);
+        }
+        if (state?.status === 'active' && attending.size < 40 && !participant) {
+          controls.append(button('참석', () => save('join', { player_id: person.player_id })));
+        } else if (state?.status === 'active' && ['resting', 'left'].includes(participant?.status)) {
+          controls.append(button('참석', () => save('set_status', {
+            player_id: person.player_id, expected: { status: participant.status }, payload: { status: 'waiting' }
+          })));
+        }
+        controls.append(
+          button('수정', () => editPlayer(person)),
+          button('삭제', () => confirmAction('명단 삭제', names(person.player_id) + '님을 명단에서 삭제할까요?',
+            () => save('deactivate_player', { player_id: person.player_id, expected: person }), '삭제'), 'danger')
+        );
+        row.append(controls);
+        list.append(row);
+      }
+      if (attendanceEntries.length) area.append(renderAttendanceBatch(attendanceEntries));
+      area.append(list);
+      return area;
+    }
+
+    function editPlayer(person) {
+      showDialog('명단 수정', (form) => {
+        const { fields, data } = rosterFields(person);
+        const actions = element('div', undefined, 'actions');
+        actions.append(button('돌아가기', () => dialog.close(), '', false), submit('수정 저장'));
+        form.append(fields, actions);
+        form.onsubmit = (event) => {
+          event.preventDefault();
+          dialog.close();
+          save('update_player', { ...data(), player_id: person.player_id, expected: person });
+        };
+      });
+    }
+
+    window.addEventListener('offline', () => {
+      operation += 1;
+      invalidate();
+    });
+    window.addEventListener('online', syncControls);
+    recover.addEventListener('click', recoverSnapshot);
+    if (navigator.onLine) recoverSnapshot();
+    else invalidate();
+  </script>
+</body>
+</html>
