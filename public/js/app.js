@@ -406,6 +406,8 @@ function drawParticipant(node, model, participant, state) {
   const status = document.createElement('span');
   status.className = 'participant-status';
   status.textContent = model.statusLabel;
+  node.dataset.status = participant.status;
+  name.className = 'participant-name';
   node.replaceChildren(name, status, ...participantActions(state, participant).map((action) => actionButton(action)));
 }
 

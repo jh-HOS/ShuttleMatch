@@ -14,28 +14,28 @@
 
 :root {
   /* colour */
-  --c-ink: #17211c;
-  --c-ink-muted: #4a5a52;
-  --c-surface: #f3f5f4;
+  --c-ink: #181c1c;
+  --c-ink-muted: #3e4947;
+  --c-surface: #f7faf8;
   --c-panel: #ffffff;
-  --c-border: #d3dcd8;
-  --c-border-strong: #6f8178; /* >= 3:1 on white/surface for input borders */
-  --c-court: #1e6b4f;
-  --c-court-deep: #144a37;
-  --c-court-tint: #e3efe9;
+  --c-border: #bdc9c6;
+  --c-border-strong: #6e7977; /* >= 3:1 on white/surface for input borders */
+  --c-court: #0f766e;
+  --c-court-deep: #005c55;
+  --c-court-tint: #ccfbf1;
   --c-line: #ffffff;
   --c-net: #e9ecea;
-  --c-cork: #c98a2b;
-  --c-cork-tint: #fff3d9;
-  --c-cork-ink: #6b4508;
-  --c-danger: #b42318;
+  --c-cork: #ea580c;
+  --c-cork-tint: #ffedd5;
+  --c-cork-ink: #9a3412;
+  --c-danger: #ba1a1a;
   --c-danger-tint: #fdecea;
   --c-disabled-bg: #e4e8e6;
   --c-disabled-ink: #6b7872;
-  --c-focus: #144a37;
+  --c-focus: #005c55;
 
   /* type: system Korean stack, no web fonts */
-  --font: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕",
+  --font: "Pretendard", "Inter", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕",
     "Noto Sans KR", system-ui, sans-serif;
   --fs-xs: 0.875rem;   /* 14px — smallest Korean text */
   --fs-sm: 0.875rem;   /* 14px — meta, hints */
@@ -52,9 +52,12 @@
   --sp-5: 24px;
   --sp-6: 32px;
 
-  --radius-sm: 6px;
-  --radius: 10px;
+  --radius-sm: 8px;
+  --radius: 16px;
   --tap: 44px;
+  --shadow-card: 0 2px 8px rgb(17 24 39 / 0.06);
+  --shadow-active: 0 6px 18px rgb(15 118 110 / 0.14);
+  --shadow-overlay: 0 12px 32px rgb(17 24 39 / 0.14);
 
   --footer-h: 44px;
 
@@ -798,3 +801,155 @@ body > main li + li { margin-top: var(--sp-1); }
 .notices li > span { min-width: 0; }
 .notices li > button { flex: none; white-space: nowrap; }
 .participants li button { white-space: nowrap; }
+
+/* --- Stitch "선셋 코랄 & 딥 틸" layer (Stitch project "MintonMatch UI Refresh", 2026-12):
+   deep teal brand, coral/orange accent for time & notices, white surfaces with soft elevation,
+   white name plates on a teal-gradient court. --- */
+.app-header {
+  position: sticky; top: 0; z-index: 10;
+  margin: 0 calc(-1 * var(--sp-4));
+  padding: var(--sp-3) var(--sp-4);
+  background: rgb(255 255 255 / 0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgb(189 201 198 / 0.6);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+}
+.brand {
+  background: linear-gradient(90deg, #0f766e, #059669 50%, #f97316);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+.brand span { color: transparent; }
+.panel, .block {
+  border: 1px solid rgb(189 201 198 / 0.5);
+  box-shadow: var(--shadow-card);
+}
+.block-settings { border: 1px dashed var(--c-border-strong); box-shadow: none; }
+.board-area { padding-top: var(--sp-4); }
+.courts { gap: 20px; }
+.court-card {
+  padding: var(--sp-4);
+  border: 2px solid rgb(15 118 110 / 0.8);
+  border-radius: 12px;
+  box-shadow: var(--shadow-active);
+}
+.court-card[data-empty] { border: 1px solid var(--c-border); box-shadow: var(--shadow-card); }
+.court-head > :first-child { font-size: var(--fs-lg); }
+.court-head .court-status { color: #115e59; background: var(--c-court-tint); }
+.court {
+  background: linear-gradient(135deg, #115e59, #0f766e);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9) inset;
+}
+.court-lines .line-net { box-shadow: 0 0 0 1px #115e59; }
+.court-name {
+  color: var(--c-ink);
+  background: #fff;
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.25);
+}
+.court-hit:not(:disabled):hover .court-name { background: var(--c-court-tint); color: #134e4a; }
+.court-card[data-empty] .court { background: #6b8f8b; }
+.btn-primary, .btn-secondary, .btn-danger, .btn-danger-ghost, .btn-ghost {
+  font-weight: 600; letter-spacing: 0.01em;
+  transition: background-color .15s, color .15s, border-color .15s, transform .1s;
+}
+.btn-primary { background: linear-gradient(90deg, #0f766e, #0d9488); border-color: #0f766e; }
+.btn-primary:hover:not(:disabled) { background: var(--c-court-deep); }
+.btn-secondary { color: var(--c-ink); border-color: var(--c-border); }
+.btn-secondary:hover:not(:disabled) { background: #f1f4f3; }
+.court-actions > :first-child:not(:disabled):hover {
+  color: #93000a; background: #ffdad6; border-color: #ba1a1a;
+}
+button:active:not(:disabled) { transform: scale(0.97); }
+input:focus-visible, select:focus-visible { outline: 2px solid var(--c-court); outline-offset: 0; }
+.board-info, .participants, .court-head, .prep-count, .notices { font-variant-numeric: tabular-nums; }
+
+/* --- Stitch "대기 명단" screen: queue as numbered table rows --- */
+#participants-block { padding: 0; overflow: hidden; }
+#participants-block .block-title {
+  margin: 0; padding: 14px 20px;
+  border-bottom: 1px solid rgb(189 201 198 / 0.4);
+}
+.participants {
+  display: block;
+  counter-reset: queue;
+}
+.participants:empty::before { display: block; padding: var(--sp-4) 20px; }
+.participants li {
+  display: flex;
+  min-height: 52px;
+  padding: var(--sp-2) var(--sp-4);
+  gap: var(--sp-3);
+  background: none;
+  border: 0;
+  border-top: 1px solid rgb(189 201 198 / 0.4);
+  border-radius: 0;
+  font-weight: 500;
+  transition: background-color .15s;
+}
+.participants li:first-child { border-top: 0; }
+.participants li:hover { background: rgb(241 244 243 / 0.6); }
+.participants li::before {
+  counter-increment: queue;
+  content: counter(queue);
+  flex: none;
+  display: inline-grid; place-items: center;
+  width: 24px; height: 24px;
+  font-size: 0.75rem; font-weight: 600;
+  color: #115e59; background: var(--c-court-tint);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.participant-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-ink); }
+.participants .participant-status {
+  flex: none;
+  padding: 2px var(--sp-2);
+  font-size: 0.75rem; font-weight: 600;
+  border-radius: 999px;
+  color: #115e59; background: var(--c-court-tint);
+}
+.participants li[data-status="playing"] .participant-status { color: #c2410c; background: #ffedd5; }
+.participants li[data-status="resting"] .participant-status,
+.participants li[data-status="left"] .participant-status { color: var(--c-ink-muted); background: #e5e9e7; }
+.participants li[data-status="left"] .participant-name { color: var(--c-ink-muted); }
+.participants li button {
+  min-height: 36px;
+  background: transparent; border-color: transparent;
+  color: var(--c-court-deep); font-weight: 600;
+}
+.participants li button:not(:disabled):hover { background: var(--c-court-tint); text-decoration: underline; }
+.participants li button.btn-danger-ghost { color: var(--c-danger); }
+.participants li button.btn-danger-ghost:not(:disabled):hover { background: var(--c-danger-tint); }
+
+/* --- Stitch "회원 관리" screen: toolbar card + member table rows --- */
+#roster-search {
+  padding-left: 36px;
+  background: #f1f4f3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%233e4947' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 10px center;
+}
+#roster-search:focus { background-color: #fff; }
+.toolbar {
+  padding: var(--sp-3) var(--sp-4);
+  background: #f1f4f3;
+  border: 1px solid rgb(189 201 198 / 0.6);
+  border-radius: 12px;
+}
+.roster-list {
+  border: 1px solid rgb(189 201 198 / 0.6);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.roster-list li {
+  padding: var(--sp-1) var(--sp-4);
+  border-top: 1px solid rgb(189 201 198 / 0.4);
+  transition: background-color .15s;
+}
+.roster-list li:first-child { border-top: 0; }
+.roster-list li:hover { background: rgb(241 244 243 / 0.6); }
+.roster-list li[data-attending] { background: rgb(204 251 241 / 0.6); }
+.roster-name { color: var(--c-ink); }
+.roster-tools .btn-ghost { color: #005c55; font-weight: 600; }
+.roster-tools .btn-ghost:not(:disabled):hover { text-decoration: underline; background: var(--c-court-tint); }
+.attend-chip { border-radius: 999px; }
+.roster-list li[data-attending] .attend-chip { background: #0f766e; border-color: #0f766e; }
