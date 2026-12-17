@@ -344,7 +344,38 @@ function renderCourtDialog() {
 // in its own half on opaque name plates above the lines, so a line never crosses a name.
 const COURT_LINES = ['back-l', 'back-r', 'short-l', 'short-r', 'side-t', 'side-b', 'centre-l', 'centre-r', 'net'];
 
-function drawCourt(node, model, match = null, active = false) {
+// Name plate (Stitch): gender dot · name · grade badge. Grade comes from the roster, which may load
+// after the board, so the badge is filled by fillCourtGrades() rather than at draw time.
+function courtPlate(name, id, gender) {
+  const plate = document.createElement('span');
+  plate.className = 'court-name';
+  if (id) plate.dataset.playerId = id;
+  const dot = document.createElement('i');
+  dot.className = 'court-gender';
+  if (gender) dot.dataset.gender = gender;
+  dot.setAttribute('aria-hidden', 'true');
+  const text = document.createElement('span');
+  text.className = 'court-name-text';
+  text.textContent = name;
+  const grade = document.createElement('span');
+  grade.className = 'court-grade';
+  grade.hidden = true;
+  plate.append(dot, text, grade);
+  return plate;
+}
+
+function fillCourtGrades(root = document) {
+  const grades = new Map(roster.map((p) => [p.id, p.grade]));
+  for (const plate of root.querySelectorAll('.court-name[data-player-id]')) {
+    const grade = grades.get(plate.dataset.playerId) || '';
+    const badge = plate.querySelector('.court-grade');
+    badge.textContent = grade;
+    badge.dataset.grade = grade.charAt(0).toUpperCase();
+    badge.hidden = grade === '';
+  }
+}
+
+function drawCourt(node, model, match = null, active = false, playersById = null) {
   node.dataset.status = model.status;
   node.toggleAttribute('data-empty', model.empty);
   node.hidden = model.status === 'disabled';
@@ -378,9 +409,7 @@ function drawCourt(node, model, match = null, active = false) {
     list.append(...team.map((name, slot) => {
       const li = document.createElement('li');
       const id = teamIds[index][slot];
-      const plate = document.createElement('span');
-      plate.className = 'court-name';
-      plate.textContent = name;
+      const plate = courtPlate(name, id, playersById?.get(id)?.gender);
       if (tappable && id) {
         // The whole service box is the tap target; the plate is only the visible label.
         const button = document.createElement('button');
@@ -473,7 +502,8 @@ function renderBoard(state) {
   }
   syncKeyed(courtsEl, courtNodes, [...courtKeys], courts, (court) => court.court_number, 'div', (node, court) => {
     node.className = 'court-card';
-    drawCourt(node, courtModel(court, playersById), court.match, state?.status === 'active');
+    drawCourt(node, courtModel(court, playersById), court.match, state?.status === 'active', playersById);
+    fillCourtGrades(node);
     drawCourtControls(node, court, state);
   });
   syncKeyed($('#participant-list'), participantNodes, diff.participants, participants, (p) => p.player_id, 'li',
@@ -645,6 +675,7 @@ async function loadRoster() {
   if (status !== 200 || !body?.ok) return setMessage(playerMessage(body?.code));
   roster = body.players;
   renderRoster();
+  fillCourtGrades();
 }
 
 async function removePlayer(player) {

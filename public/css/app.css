@@ -576,7 +576,7 @@ input[type="radio"] { width: 20px; height: 20px; margin: 0; accent-color: var(--
 /* --- layout modes (PRD 4.4.1; mode chosen by layout.js) --- */
 
 /* Layout modes (body[data-layout], set by app.js) no longer pin or split the screen: the club
-   view is split into tabs (js/tabs.js), so each tab simply scrolls with the page. */
+   view is one page (courts, waiting list, roster) that simply scrolls. */
 
 @media (max-width: 480px) {
   body { padding-left: var(--sp-2); padding-right: var(--sp-2); }
@@ -903,23 +903,7 @@ input:focus-visible, select:focus-visible { outline: 2px solid var(--c-court); o
 .attend-chip { border-radius: 999px; }
 .roster-list li[data-attending] .attend-chip { background: #0f766e; border-color: #0f766e; }
 
-/* --- Stitch top navigation tabs --- */
-.tab-link {
-  min-height: 40px;
-  padding: 0 var(--sp-2);
-  font-size: 0.875rem; font-weight: 600;
-  color: var(--c-ink-muted);
-  background: transparent;
-  border: 0; border-bottom: 2px solid transparent;
-  border-radius: 0;
-}
-.tab-link:not(:disabled):hover { color: var(--c-ink); background: #f1f4f3; }
-.tab-link[aria-selected="true"] { color: #005c55; font-weight: 700; border-bottom-color: #005c55; }
-.link-button {
-  min-height: auto; padding: 0;
-  font: inherit; font-weight: 700; color: #005c55;
-  background: none; border: 0; text-decoration: underline; text-underline-offset: 2px;
-}
+/* --- Club page sections (single page) --- */
 .tab-panel { padding-top: var(--sp-5); }
 .tab-panel > .block:first-of-type { margin-top: 0; }
 .app-header .message:empty { display: none; }
@@ -1083,3 +1067,73 @@ input:focus-visible, select:focus-visible { outline: 2px solid var(--c-court); o
   .court-card { padding: var(--sp-2); gap: var(--sp-2); border-radius: 10px; }
   .court-name { padding: 2px 6px; }
 }
+
+/* --- Court name plates (Stitch 01/05): gender dot · name · grade badge, plate fills its box --- */
+.court-team { width: calc(50% - var(--court-margin) - 10px); padding: 0 4px; gap: 6px; }
+.court-team li, .court-team .court-hit { justify-content: stretch; }
+.court-name {
+  display: flex; align-items: center; gap: 6px;
+  width: 100%; min-width: 0;
+  padding: 6px 10px;
+  font-size: 14px; line-height: 20px; font-weight: 600;
+  color: #181c1c; background: #fff;
+  border: 0; border-radius: 8px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  overflow: visible; white-space: nowrap;
+}
+.court-team-a .court-name, .court-team-b .court-name { box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.court-name-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.court-gender { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #bdc9c6; }
+.court-gender[data-gender="male"] { background: #005c55; }
+.court-gender[data-gender="female"] { background: #9c573a; }
+.court-grade {
+  flex: none; padding: 2px 6px; border-radius: 4px;
+  font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.04em;
+  color: #3e4947; background: #e5e9e7;
+}
+.court-grade[data-grade="A"] { color: #115e59; background: #ccfbf1; }
+.court-grade[data-grade="B"] { color: #c2410c; background: #ffedd5; }
+.court-hit:not(:disabled):hover .court-name { background: #f1f4f3; color: #181c1c; }
+@media (max-width: 480px) {
+  .court-name { padding: 4px 6px; gap: 4px; font-size: 13px; }
+  .court-grade { padding: 1px 4px; }
+}
+
+/* Desktop (Stitch 01): wider cards so name plates have room; aspect follows the design (2:1). */
+@media (min-width: 481px) {
+  .courts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+  .court { aspect-ratio: 2 / 1; min-height: 168px; }
+  .court-team { top: 12%; bottom: 12%; }
+}
+
+/* Phone (Stitch 05): portrait court, team A on top and team B below with "A팀/B팀" tags,
+   lines drawn by a background SVG instead of the landscape line layer. */
+@media (max-width: 480px) {
+  .court {
+    aspect-ratio: auto;
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 8px;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 240' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='white'%3E%3Crect x='8' y='8' width='184' height='224' stroke-opacity='.55' stroke-width='1.5'/%3E%3Cpath d='M20 8V232M180 8V232' stroke-opacity='.35'/%3E%3Cpath d='M8 84H192M8 156H192' stroke-opacity='.45' stroke-width='1.2'/%3E%3Cpath d='M100 8V84M100 156V232' stroke-opacity='.4' stroke-width='1.2'/%3E%3Cpath d='M4 120H196' stroke-opacity='.9' stroke-width='2' stroke-dasharray='5 3'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat,
+      linear-gradient(135deg, #115e59, #0f766e);
+  }
+  .court-card[data-empty] .court { min-height: 120px; }
+  .court-lines { display: none; }
+  .court-team {
+    position: static; width: auto; padding: 0;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .court-team::before {
+    align-self: flex-start; padding: 1px 8px; border-radius: 4px;
+    font-size: 12px; line-height: 16px; font-weight: 700;
+    color: #115e59; background: #ccfbf1;
+  }
+  .court-team-a::before { content: "A팀"; }
+  .court-team-b::before { content: "B팀"; color: #c2410c; background: #ffedd5; }
+  .court-team:empty { display: none; }
+  .court-hit { min-height: 32px; padding: 0; }
+  .court-name { padding: 4px 8px; font-size: 14px; font-weight: 700; }
+  .court-gender { display: none; }
+}
+.court-name { text-align: left; }
+.court-name-text { text-align: left; }

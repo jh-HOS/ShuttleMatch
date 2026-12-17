@@ -45,23 +45,13 @@
   </script>
   <script src="vendor/supabase.js"></script>
   <script type="module" src="js/app.js"></script>
-  <script type="module" src="js/tabs.js"></script>
 </head>
 <body>
   <header class="app-header sticky top-0 z-30 bg-surface-container-lowest/95 backdrop-blur-md border-b border-outline-variant/60 shadow-sm">
     <div class="flex flex-wrap justify-between items-center gap-3 w-full">
       <div class="flex items-center gap-4">
         <h1 class="brand">Minton<span>Match</span></h1>
-        <div id="club-chip" class="hidden sm:flex items-center gap-2 bg-surface-container-low px-3 py-1 rounded-full border border-outline-variant/50" hidden>
-          <span class="w-2 h-2 rounded-full bg-secondary-container animate-pulse"></span>
-          <span id="club-chip-name" class="text-label-md text-on-surface-variant"></span>
-        </div>
       </div>
-      <nav id="club-tabs" class="flex items-center gap-2 md:gap-6" role="tablist" aria-label="화면" hidden>
-        <button type="button" role="tab" class="tab-link" data-tab="courts" aria-controls="tab-courts">코트 현황</button>
-        <button type="button" role="tab" class="tab-link" data-tab="queue" aria-controls="tab-queue">대기 명단</button>
-        <button type="button" role="tab" class="tab-link" data-tab="members" aria-controls="tab-members">회원 관리</button>
-      </nav>
     </div>
     <p id="message" class="message" role="alert"></p>
   </header>
@@ -98,7 +88,7 @@
   </section>
 
   <section id="view-club" class="view" hidden>
-    <div id="tab-courts" class="tab-panel" role="tabpanel" data-tab-panel="courts">
+    <div id="tab-courts" class="tab-panel">
     <div id="board" class="board-area flex flex-col gap-space-lg">
       <div class="board-head flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3"><h2 id="club-name-title" class="text-headline-md text-on-surface"></h2><span class="bg-primary-fixed text-on-primary-fixed-variant text-label-md px-2.5 py-0.5 rounded-full">실시간 코트 현황</span></div>
@@ -119,7 +109,7 @@
             <select id="prep-mode"></select>
           </div>
         </div>
-        <p class="hint"><button type="button" class="link-button" data-tab-go="members">회원 관리</button> 탭에서 오늘 참가할 선수를 고르세요.</p>
+        <p class="hint">아래 선수 명단에서 오늘 참가할 선수를 고르세요.</p>
         <div class="actions">
           <button type="submit" class="btn-primary btn-block btn-coral" data-mutation>모임 시작</button>
         </div>
@@ -129,7 +119,7 @@
     </div>
     </div>
 
-    <div id="tab-queue" class="tab-panel" role="tabpanel" data-tab-panel="queue" hidden>
+    <div id="tab-queue" class="tab-panel">
       <div class="flex flex-wrap items-center gap-3 mb-4"><h2 class="text-headline-md text-on-surface" style="margin:0">대기 명단</h2><span class="bg-primary-fixed text-on-primary-fixed-variant text-label-md px-2.5 py-0.5 rounded-full">참가자 상태와 순서</span></div>
     <div id="participants-block" class="block">
       <div class="flex items-center justify-between px-5 py-3.5 border-b border-outline-variant/40"><h3 class="block-title" style="margin:0;padding:0;border:0">전체 대기 순서</h3><span class="text-label-md text-on-surface-variant">휴식 · 귀가 · 복귀</span></div>
@@ -155,7 +145,7 @@
     </details>
     </div>
 
-    <div id="tab-members" class="tab-panel roster-area" role="tabpanel" data-tab-panel="members" hidden>
+    <div id="tab-members" class="tab-panel roster-area">
       <div class="flex flex-wrap items-center gap-3 mb-4"><h2 class="text-headline-md text-on-surface" style="margin:0">회원 관리</h2></div>
     <div id="merge-entry" class="callout" hidden>
       <button type="button" id="merge-start" class="btn-primary">두 클럽 합치기</button>
