@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["icn1"],
+  "redirects": [{ "source": "/", "destination": "/app.html", "permanent": false }],
   "rewrites": [{ "source": "/api/:path*", "destination": "/api" }]
 }
