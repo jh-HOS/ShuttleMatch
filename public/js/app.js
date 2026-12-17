@@ -462,7 +462,25 @@ function drawParticipant(node, model, participant, state) {
   status.textContent = model.statusLabel;
   node.dataset.status = participant.status;
   name.className = 'participant-name';
-  node.replaceChildren(order, dot, name, grade, status, ...participantActions(state, participant).map((action) => actionButton(action)));
+  // Badge + actions wrap together under name + grade on narrow cards.
+  const tail = document.createElement('span');
+  tail.className = 'participant-tail';
+  tail.append(status, ...participantActions(state, participant).map((action) => actionButton(action)));
+  node.replaceChildren(order, dot, name, grade, tail);
+}
+
+function flashChange(node, className = 'flash-change') {
+  if (!node) return;
+  node.classList.remove('flash-change', 'flash-blink', 'flash-notice');
+  void node.offsetWidth; // restart the animation when the same node changes again
+  node.classList.add(className);
+  // animationend bubbles: ignore a child's (e.g. a name plate's) animation ending first.
+  const done = (event) => {
+    if (event.target !== node) return;
+    node.classList.remove(className);
+    node.removeEventListener('animationend', done);
+  };
+  node.addEventListener('animationend', done);
 }
 
 // Redraws only `changedKeys`; creates/removes nodes as items appear/disappear; reorders on insert.
@@ -528,7 +546,7 @@ function renderBoard(state) {
     if (court.match?.selection_order.some((id) => changedPlayers.has(id))) courtKeys.add(court.court_number);
   }
   syncKeyed(courtsEl, courtNodes, [...courtKeys], courts, (court) => court.court_number, 'div', (node, court) => {
-    node.className = 'court-card';
+    node.classList.add('court-card'); // keep a running flash-blink across redraws
     drawCourt(node, courtModel(court, playersById), court.match, state?.status === 'active', playersById);
     fillCourtGrades(node);
     drawCourtControls(node, court, state);
@@ -542,6 +560,13 @@ function renderBoard(state) {
     if (order) order.textContent = queuePos.get(id) ?? '';
   }
   fillCourtGrades($('#participant-list'));
+  // Glow what changed (not on first paint), fading over 1s.
+  if (boardState) {
+    for (const key of courtKeys) flashChange(courtNodes.get(key), 'flash-blink');
+    for (const id of changedPlayers) {
+      for (const plate of courtsEl.querySelectorAll(`.court-name[data-player-id="${CSS.escape(id)}"]`)) flashChange(plate);
+    }
+  }
 
   for (const notice of diff.notices.removed) {
     noticeNodes.get(noticeKey(notice))?.remove();
@@ -557,6 +582,7 @@ function renderBoard(state) {
     close.setAttribute('aria-label', `${model.title} 공지 닫기`);
     li.append(text, close);
     noticeNodes.set(noticeKey(notice), li);
+    if (boardState) flashChange(li, 'flash-notice');
   }
   if (diff.notices.added.length) {
     noticesEl.append(...(state?.notices ?? []).map((notice) => noticeNodes.get(noticeKey(notice))));

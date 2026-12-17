@@ -1277,3 +1277,54 @@ input:focus-visible, select:focus-visible { outline: 2px solid var(--c-court); o
 
 /* Teal focus ring on selects/inputs instead of the forms-plugin blue. */
 body select:focus, body input:focus { --tw-ring-color: #0f766e; border-color: #0f766e; }
+
+/* Queue cards: the current state is the loudest thing on the card; actions stay compact. */
+.participants .participant-status {
+  padding: 5px 12px; font-size: 15px; font-weight: 800; border-radius: 9999px; line-height: 1.2;
+  color: #3e4947; background: #e5e9e7;
+}
+.participants li[data-status="waiting"] .participant-status { color: #fff; background: #0f766e; }
+.participants li[data-status="playing"] .participant-status { color: #115e59; background: #ccfbf1; }
+.participants li[data-status="resting"] .participant-status { color: #fff; background: #ea580c; }
+.participants li[data-status="left"] .participant-status { color: #fff; background: #6b7280; }
+.participants li button {
+  min-height: 22px; padding: 0 6px; font-size: 11px; font-weight: 500; opacity: 0.85;
+  color: #3e4947; border: 1px solid #bdc9c6; border-radius: 6px; background: #fff;
+}
+.participants li button.btn-danger-ghost { color: var(--c-danger); border-color: rgb(186 26 26 / 0.3); }
+.participants li { gap: 10px; }
+.participants .participant-status { margin-right: 4px; }
+/* Narrow windows: card padding and gaps shrink with the viewport so badge + actions stay on one line. */
+#participants-block .participants { padding: clamp(8px, 1.6vw, 16px); gap: clamp(6px, 1vw, 10px); }
+.participants li { padding: clamp(6px, 1vw, 10px) clamp(8px, 1.2vw, 12px); gap: clamp(4px, 0.8vw, 10px); flex-wrap: nowrap; }
+.participants .participant-status { margin-right: clamp(0px, 0.4vw, 4px); }
+/* Name is never truncated: tighten badge/actions first, then wrap them under name + grade. */
+.participants li { flex-wrap: wrap; row-gap: 6px; column-gap: clamp(3px, 0.6vw, 8px); }
+.participants .participant-name { flex: 0 0 auto; overflow: visible; text-overflow: clip; }
+.participants .participant-status { padding: 4px 8px; margin-right: 0; }
+.participants li button { padding: 0 5px; margin-left: -2px; }
+.participants .participant-tail { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; flex: none; }
+.participants .participant-tail button { margin-left: 0; }
+.participants .participant-tail button { min-width: 0; width: auto; padding: 0 3px; letter-spacing: -0.02em; }
+.participants .participant-tail button { font-size: 13px; }
+/* Change highlight: teal glow ring that fades out over 1s. */
+@keyframes flash-change {
+  from { box-shadow: 0 0 0 3px rgb(20 184 166 / 0.9), 0 0 14px 4px rgb(20 184 166 / 0.55); }
+  to { box-shadow: 0 0 0 3px rgb(20 184 166 / 0), 0 0 14px 4px rgb(20 184 166 / 0); }
+}
+/* A fading glow has no movement, so it stays on even with reduced motion (that rule above uses !important). */
+.flash-change { animation: flash-change 1s ease-out !important; }
+/* Courts and new notices: the same glow, blinking 5 times. */
+.flash-blink { animation: flash-change 0.5s ease-out 5 !important; }
+/* Same rhythm as the court it announces (in step), in deep orange. */
+@keyframes flash-notice {
+  from { outline: 3px solid rgb(194 65 12 / 1); box-shadow: 0 0 16px 6px rgb(194 65 12 / 0.5); }
+  to { outline: 3px solid rgb(194 65 12 / 0); box-shadow: 0 0 16px 6px rgb(194 65 12 / 0); }
+}
+.notices-box .notices li.flash-notice { animation: flash-notice 0.5s ease-out 5 !important; outline-offset: 2px; }
+/* Court glow drawn as an outline so nothing inside the card can cover it. */
+@keyframes flash-court {
+  from { outline: 3px solid rgb(20 184 166 / 1); box-shadow: 0 0 16px 6px rgb(20 184 166 / 0.6); }
+  to { outline: 3px solid rgb(20 184 166 / 0); box-shadow: 0 0 16px 6px rgb(20 184 166 / 0); }
+}
+.court-card.flash-blink { animation: flash-court 0.5s ease-out 5 !important; outline-offset: 2px; }
