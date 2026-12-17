@@ -1137,3 +1137,143 @@ input:focus-visible, select:focus-visible { outline: 2px solid var(--c-court); o
 }
 .court-name { text-align: left; }
 .court-name-text { text-align: left; }
+
+/* ===== Stitch parity pass (design/stitch-refresh 01-07) ===== */
+
+/* 1. Header bleeds exactly to the body padding (16px desktop, 8px phones) — no horizontal scroll. */
+@media (max-width: 480px) {
+  .app-header { margin-left: calc(-1 * var(--sp-2)); margin-right: calc(-1 * var(--sp-2)); padding-left: var(--sp-2); padding-right: var(--sp-2); }
+}
+
+/* 9. Header club pill (01): orange dot + club name on a soft grey pill. */
+.club-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 4px 12px;
+  font-size: 12px; line-height: 16px; font-weight: 600; color: #3e4947;
+  background: #f1f4f3; border: 1px solid rgb(189 201 198 / 0.5); border-radius: 9999px;
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
+.club-pill[hidden] { display: none; }
+.club-pill-dot { flex: none; width: 8px; height: 8px; border-radius: 9999px; background: #f97316; }
+@media (min-width: 640px) {
+  .club-pill { position: relative; margin-left: 17px; }
+  .club-pill::before { content: ''; position: absolute; left: -17px; top: 50%; width: 1px; height: 20px; margin-top: -10px; background: #bdc9c6; }
+}
+@media (max-width: 639px) {
+  /* 04/05: on phones the pill sits at the right edge, teal. */
+  .club-pill { color: #115e59; background: #ccfbf1; border-color: transparent; font-size: 13px; padding: 6px 12px; }
+  .club-pill-dot { display: none; }
+  .app-header > div > div { flex: 1 1 auto; justify-content: space-between; min-width: 0; }
+}
+
+/* 2. Gender dots (01): male = primary #005c55, female = tertiary-container #f43f5e. */
+.court-gender[data-gender="male"] { background: #005c55; }
+.court-gender[data-gender="female"] { background: #f43f5e; }
+
+/* 3. Court head (01): title + status badge left; compact outlined [경기 종료] [조작] right. */
+.court-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.court-head > .court-title { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
+.court-head .court-actions { display: flex; flex: none; gap: 6px; margin: 0; }
+.court-head .court-actions button,
+.court-head .court-actions > :first-child {
+  flex: none; min-height: 0; height: auto; padding: 6px 12px;
+  font-size: 12px; line-height: 16px; font-weight: 600;
+  color: #181c1c; background: #fff; border: 1px solid #bdc9c6; border-radius: 8px; box-shadow: none;
+}
+.court-head .court-actions > :first-child:not(:disabled):hover { color: #93000a; background: #ffdad6; border-color: #ba1a1a; }
+.court-head .court-actions .court-more:not(:disabled):hover { background: #f1f4f3; }
+@media (max-width: 480px) {
+  /* 05: phone cards keep the head to title + badge; the buttons go full width under the court. */
+  .court-head { display: contents; }
+  .court-head > .court-title { justify-content: space-between; font-size: 1rem; }
+  .court-head .court-actions { order: 3; width: 100%; }
+  .court-head .court-actions > :first-child { flex: 1 1 auto; }
+  .court-head .court-actions button { padding: 8px 6px; font-size: 13px; }
+}
+
+/* 4. Login providers (03): Kakao yellow, Google white with border; brand marks. */
+.provider-list button[data-provider] { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.provider-icon { flex: none; width: 20px; height: 20px; }
+.auth-card .provider-list button[data-provider="kakao"] { color: #191919; background: #fee500; border: 1px solid #fee500; }
+.auth-card .provider-list button[data-provider="kakao"]:not(:disabled):hover { filter: brightness(0.95); background: #fee500; }
+.auth-card .provider-list button[data-provider="google"] { color: #181c1c; background: #fff; border: 1px solid #bdc9c6; }
+.auth-card .provider-list button[data-provider="google"]:not(:disabled):hover { background: #f7faf8; }
+.auth-card .provider-list button[data-provider] { font-size: 16px; line-height: 24px; font-weight: 600; border-radius: 12px; }
+
+/* 5. Roster rows (02): bold name + muted meta; attendance / 수정 / 삭제 as small bordered buttons. */
+.roster-name { display: flex; align-items: baseline; gap: 16px; min-width: 0; }
+.roster-player { flex: none; font-size: 1rem; font-weight: 600; color: #181c1c; }
+.roster-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 400; color: #3e4947; }
+.roster-list label.attend { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.roster-list label.attend .roster-name { order: -1; flex: 1 1 auto; }
+.roster-list label.attend input[type="checkbox"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.roster-list .attend-chip,
+.roster-tools .btn-ghost {
+  flex: none; display: inline-flex; align-items: center; min-height: 0; height: auto;
+  padding: 6px 12px; font-size: 12px; line-height: 16px; font-weight: 600;
+  border-radius: 8px; text-decoration: none;
+}
+.roster-list .attend-chip { cursor: pointer; color: #3e4947; background: #e5e9e7; border: 1px solid #bdc9c6; }
+.roster-list li[data-attending] .attend-chip { color: #115e59; background: #ccfbf1; border-color: rgb(0 92 85 / 0.2); }
+.roster-list label.attend input:focus-visible + .attend-chip { outline: 2px solid #005c55; outline-offset: 1px; }
+.roster-tools { gap: 8px; }
+.roster-tools .btn-ghost { color: #181c1c; background: #fff; border: 1px solid #bdc9c6; }
+.roster-tools .btn-ghost:not(:disabled):hover { background: #f1f4f3; text-decoration: none; }
+.roster-tools .btn-ghost:last-child:not(:disabled) { color: #ba1a1a; }
+.roster-tools .btn-ghost:last-child:not(:disabled):hover { background: #ffdad6; border-color: #ba1a1a; }
+.roster-list li { padding-top: 14px; padding-bottom: 14px; }
+.roster-list li[data-attending] { background: transparent; }
+@media (max-width: 480px) {
+  .roster-name { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .roster-list .attend-chip, .roster-tools .btn-ghost { padding: 8px 10px; font-size: 13px; }
+}
+
+/* 6. 모임 시작 (02/04): orange→red→rose gradient, ▶ mark, inline with the fields on wide screens. */
+.btn-start {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; color: #fff; font-size: 14px; font-weight: 600;
+  background: linear-gradient(90deg, #c2410c, #dc2626, #e11d48); border: 0; border-radius: 8px;
+  box-shadow: 0 4px 14px rgb(234 88 12 / 0.28);
+}
+.btn-start::before { content: ''; width: 0; height: 0; border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent currentColor; }
+.btn-start:not(:disabled):hover { background: linear-gradient(90deg, #9a3412, #dc2626, #be123c); }
+.prep-panel .form-grid { align-items: end; }
+.prep-actions { margin: 0; }
+.prep-actions .btn-start { width: 100%; }
+@media (min-width: 481px) {
+  .prep-panel .form-grid { grid-template-columns: 1fr 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  .prep-actions { grid-column: 1 / -1; }
+  .btn-start { font-size: 16px; font-weight: 700; }
+}
+
+/* 7. Notices box (01): coral panel with heading; the list itself is plain. */
+.notices-box {
+  margin-top: var(--sp-3); padding: var(--sp-4);
+  background: rgb(255 237 213 / 0.6); border-left: 4px solid #ea580c; border-radius: 12px;
+  box-shadow: 0 2px 8px rgb(17 24 39 / 0.06);
+}
+.notices-box[hidden] { display: none; }
+.notices-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.notices-icon { width: 20px; height: 20px; color: #ea580c; flex: none; }
+.notices-title { margin: 0; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; color: #7c2d12; }
+.notices-box .notices { margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; gap: 8px; }
+.notices-box .notices li { padding: 10px 14px; border-radius: 8px; background: rgb(255 255 255 / 0.9); }
+
+/* 8. Queue items (01): order circle · gender dot · name · grade badge. */
+.participants li { align-items: center; gap: 8px; }
+.participant-order {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 9999px;
+  font-size: 12px; font-weight: 600; color: #3e4947; background: #ebefed; font-variant-numeric: tabular-nums;
+}
+.participant-order:empty { display: none; }
+.participants .participant-name { flex: 0 1 auto; }
+.participants .court-grade { margin-right: auto; }
+.participants .court-grade[hidden] { display: none; }
+.participants .court-grade[hidden] + .participant-status { margin-left: auto; }
+.participants .court-gender { width: 10px; height: 10px; }
+
+/* Teal focus ring on selects/inputs instead of the forms-plugin blue. */
+body select:focus, body input:focus { --tw-ring-color: #0f766e; border-color: #0f766e; }

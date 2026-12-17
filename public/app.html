@@ -51,6 +51,7 @@
     <div class="flex flex-wrap justify-between items-center gap-3 w-full">
       <div class="flex items-center gap-4">
         <h1 class="brand">Minton<span>Match</span></h1>
+        <span id="club-pill" class="club-pill" hidden><span class="club-pill-dot" aria-hidden="true"></span><span id="club-pill-name"></span></span>
       </div>
     </div>
     <p id="message" class="message" role="alert"></p>
@@ -91,7 +92,7 @@
     <div id="tab-courts" class="tab-panel">
     <div id="board" class="board-area flex flex-col gap-space-lg">
       <div class="board-head flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3"><h2 id="club-name-title" class="text-headline-md text-on-surface"></h2><span class="bg-primary-fixed text-on-primary-fixed-variant text-label-md px-2.5 py-0.5 rounded-full">실시간 코트 현황</span></div>
+        <div class="flex items-center gap-3"><h2 id="club-name-title" class="text-headline-md text-on-surface"></h2><span id="board-live-pill" class="bg-primary-fixed text-on-primary-fixed-variant text-label-md px-2.5 py-0.5 rounded-full" hidden>실시간 코트 현황</span></div>
         <p id="board-info" class="board-info bg-surface-container-low border border-outline-variant/50 rounded-full px-3 py-1 text-label-md text-on-surface-variant tabular-nums"></p>
       </div>
       <form id="prep-form" class="panel prep-panel" hidden>
@@ -108,14 +109,20 @@
             <label for="prep-mode">매칭 방식</label>
             <select id="prep-mode"></select>
           </div>
+          <div class="actions prep-actions">
+            <button type="submit" class="btn-primary btn-block btn-coral btn-start" data-mutation>모임 시작</button>
+          </div>
         </div>
         <p class="hint">아래 선수 명단에서 오늘 참가할 선수를 고르세요.</p>
-        <div class="actions">
-          <button type="submit" class="btn-primary btn-block btn-coral" data-mutation>모임 시작</button>
-        </div>
       </form>
       <div id="courts" class="courts"></div>
-      <ul id="notices" class="notices" aria-live="polite"></ul>
+      <section id="notices-box" class="notices-box" hidden>
+        <div class="notices-head">
+          <svg class="notices-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"/></svg>
+          <h3 class="notices-title">코트 배정 및 운영 알림</h3>
+        </div>
+        <ul id="notices" class="notices" aria-live="polite"></ul>
+      </section>
     </div>
     </div>
 

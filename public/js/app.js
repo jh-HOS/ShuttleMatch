@@ -7,6 +7,7 @@ import {
   sameProfileText, sameProfileNotice, pickExistingCandidate, playerFormErrorLines, playerFormValues, newPlayerFormValues, registeredOnOrToday,
 } from './roster.js';
 import { playerDisplayName } from '../shared/names.js';
+import { NO_GRADE_LABEL } from '../shared/tags.js';
 import { GRADES } from '../shared/csv-plan.js';
 import { playerMessage } from '../shared/messages.js';
 import { screenForBootstrap, screenForErrorCode, authErrorCodeFromUrl } from './screens.js';
@@ -25,13 +26,19 @@ import {
   settingsAction, closeAction, dismissNoticeAction, startSessionArgs, MATCHING_MODE_OPTIONS,
 } from './session-view.js';
 
-const PROVIDERS = [['kakao', '카카오'], ['google', '구글']];
+const PROVIDERS = [['google', '구글'], ['kakao', '카카오']];
+// Brand marks for the provider buttons (Stitch 03), decorative only.
+const PROVIDER_ICONS = {
+  kakao: '<svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3C6.48 3 2 6.58 2 11c0 2.83 1.86 5.32 4.67 6.74-.2.74-.74 2.68-.85 3.1-.14.53.19.52.41.38.17-.11 2.68-1.82 3.77-2.56.65.09 1.32.14 2 .14 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg>',
+  google: '<svg class="provider-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>',
+};
 const VIEWS = ['loading', 'login', 'first-login', 'club', 'merge-login', 'merge-preview', 'relink'];
 const $ = (selector) => document.querySelector(selector);
 
 function show(view) {
   for (const name of VIEWS) $(`#view-${name}`).hidden = name !== view;
   if (view !== 'club') delete document.body.dataset.layout;
+  $('#club-pill').hidden = view !== 'club';
 }
 
 // tone: 'error' (default) | 'ok' — only changes styling (data-tone), never the text.
@@ -50,7 +57,9 @@ function renderProviders(slot, label, onPick) {
   container.replaceChildren(...PROVIDERS.map(([provider, name]) => {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = `${name} ${label}`;
+    button.dataset.provider = provider;
+    button.innerHTML = PROVIDER_ICONS[provider] ?? '';
+    button.append(`${name} ${label}`);
     button.addEventListener('click', () => onPick(provider));
     return button;
   }));
@@ -72,6 +81,7 @@ async function routeByBootstrap() {
   const screen = screenForBootstrap(status === 200 ? body : null);
   if (screen === 'club') {
     $('#club-name-title').textContent = body.club.name;
+    $('#club-pill-name').textContent = body.club.name;
     resetSessionQueue(body.session);
     renderBoard(sessionQueue.state);
     show('club');
@@ -149,7 +159,8 @@ function drawCourtControls(node, court, state) {
   more.setAttribute('aria-label', `${court.court_number}번 코트 조작 (선수 조정, 팀 변경)`);
   more.addEventListener('click', () => openCourtDialog(court.court_number));
   row.append(actionButton(complete), more);
-  node.append(row);
+  // Stitch 01: compact [경기 종료] / [조작] sit in the card head (phones move them below via CSS).
+  (node.querySelector('.court-head') ?? node).append(row);
 }
 
 function openCourtDialog(courtNumber, focusPlayerId = null) {
@@ -366,7 +377,7 @@ function courtPlate(name, id, gender) {
 
 function fillCourtGrades(root = document) {
   const grades = new Map(roster.map((p) => [p.id, p.grade]));
-  for (const plate of root.querySelectorAll('.court-name[data-player-id]')) {
+  for (const plate of root.querySelectorAll('.court-name[data-player-id], .participants li[data-player-id]')) {
     const grade = grades.get(plate.dataset.playerId) || '';
     const badge = plate.querySelector('.court-grade');
     badge.textContent = grade;
@@ -384,9 +395,12 @@ function drawCourt(node, model, match = null, active = false, playersById = null
   const status = document.createElement('span');
   status.className = 'court-status';
   status.textContent = model.statusLabel;
+  const titleGroup = document.createElement('div');
+  titleGroup.className = 'court-title';
+  titleGroup.append(title, status);
   const head = document.createElement('div');
   head.className = 'court-head';
-  head.append(title, status);
+  head.append(titleGroup);
   const court = document.createElement('div');
   court.className = 'court';
   court.setAttribute('role', 'group');
@@ -430,6 +444,17 @@ function drawCourt(node, model, match = null, active = false, playersById = null
 }
 
 function drawParticipant(node, model, participant, state) {
+  // Stitch 01 queue item: order number · gender dot · name · grade badge (grade from the roster).
+  const order = document.createElement('span');
+  order.className = 'participant-order';
+  const dot = document.createElement('i');
+  dot.className = 'court-gender';
+  if (participant.gender) dot.dataset.gender = participant.gender;
+  dot.setAttribute('aria-hidden', 'true');
+  const grade = document.createElement('span');
+  grade.className = 'court-grade';
+  grade.hidden = true;
+  node.dataset.playerId = participant.player_id;
   const name = document.createElement('span');
   name.textContent = model.name;
   const status = document.createElement('span');
@@ -437,7 +462,7 @@ function drawParticipant(node, model, participant, state) {
   status.textContent = model.statusLabel;
   node.dataset.status = participant.status;
   name.className = 'participant-name';
-  node.replaceChildren(name, status, ...participantActions(state, participant).map((action) => actionButton(action)));
+  node.replaceChildren(order, dot, name, grade, status, ...participantActions(state, participant).map((action) => actionButton(action)));
 }
 
 // Redraws only `changedKeys`; creates/removes nodes as items appear/disappear; reorders on insert.
@@ -487,6 +512,8 @@ function renderBoard(state) {
   courtsEl.hidden = screen !== 'board';
   noticesEl.hidden = screen !== 'board';
   $('#participants-block').hidden = screen !== 'board';
+  $('#tab-queue').hidden = screen !== 'board';
+  $('#board-live-pill').hidden = screen !== 'board';
   if (screen === 'board' && (screenChanged || state.target_court_count !== boardState?.target_court_count
     || state.matching_mode !== boardState?.matching_mode)) {
     $('#set-courts').value = state.target_court_count;
@@ -508,6 +535,13 @@ function renderBoard(state) {
   });
   syncKeyed($('#participant-list'), participantNodes, diff.participants, participants, (p) => p.player_id, 'li',
     (node, participant) => drawParticipant(node, participantModel(participant), participant, state));
+  // Queue order changes without the participant itself changing, so number every row here.
+  const queuePos = new Map((state?.queue ?? []).map((id, index) => [id, index + 1]));
+  for (const [id, node] of participantNodes) {
+    const order = node.querySelector('.participant-order');
+    if (order) order.textContent = queuePos.get(id) ?? '';
+  }
+  fillCourtGrades($('#participant-list'));
 
   for (const notice of diff.notices.removed) {
     noticeNodes.get(noticeKey(notice))?.remove();
@@ -529,6 +563,7 @@ function renderBoard(state) {
   }
   const shown = new Set(visibleNotices(state).map(noticeKey));
   for (const [key, node] of noticeNodes) node.hidden = !shown.has(key);
+  $('#notices-box').hidden = screen !== 'board' || shown.size === 0;
 
   const rosterChanged = screenChanged || diff.participants.length > 0;
   boardState = state;
@@ -581,7 +616,14 @@ function renderRoster() {
     const li = document.createElement('li');
     const text = document.createElement('span');
     text.className = 'roster-name';
-    text.textContent = playerLine(p);
+    // Stitch 02: bold name, then a muted "성별 · 급수" meta line.
+    const nameEl = document.createElement('strong');
+    nameEl.className = 'roster-player';
+    nameEl.textContent = playerDisplayName(p);
+    const meta = document.createElement('span');
+    meta.className = 'roster-meta';
+    meta.textContent = `${p.gender} · ${p.grade ?? NO_GRADE_LABEL}`;
+    text.append(nameEl, meta);
     text.title = playerLine(p);
     const del = document.createElement('button');
     del.type = 'button';
