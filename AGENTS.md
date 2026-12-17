@@ -4,6 +4,16 @@ DO NOT STOP TO ASK "SHOULD I PROCEED?" — PROCEED. DO NOT WAIT FOR CONFIRMATION
 IF BLOCKED, TRY AN ALTERNATIVE APPROACH. ONLY ASK WHEN TRULY AMBIGUOUS OR DESTRUCTIVE.
 USE CODEX NATIVE SUBAGENTS FOR INDEPENDENT PARALLEL SUBTASKS WHEN THAT IMPROVES THROUGHPUT. THIS IS COMPLEMENTARY TO OMX TEAM MODE.
 <!-- END AUTONOMY DIRECTIVE -->
+
+## Token Efficiency
+
+- Respond concisely in Korean. Focus updates on decisions, changes, verification, and blockers. Avoid repeating requirements, plans, or routine steps.
+- Start with targeted searches, file excerpts, and bounded command output. Expand as needed for correctness.
+- Reuse current PRDs, plans, and verified findings. Recheck when files, assumptions, or requirements change.
+- Delegate when it materially improves speed or quality. Give subagents focused context and request concise findings with evidence.
+- Summarize changes instead of printing full source files unless requested.
+- Preserve required reviews, tests, and verification. Never trade correctness for token savings.
+
 <!-- omx:generated:agents-md -->
 
 # oh-my-codex - Intelligent Multi-Agent Orchestration

@@ -11,3 +11,13 @@
 !.codex/prompts/**
 .clasp.json
 .clasprc.json
+
+node_modules/
+.vercel/
+.env*
+public/vendor/
+public/shared/
+
+# OMC/agent runtime state
+.omc/
+**/.omc/

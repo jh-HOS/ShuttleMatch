@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MintonMatch</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <meta name="description" content="배드민턴 클럽 대진·코트 현황을 한눈에">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MintonMatch">
+  <meta property="og:title" content="MintonMatch">
+  <meta property="og:description" content="배드민턴 클럽 대진·코트 현황을 한눈에">
+  <meta property="og:image" content="https://shuttlematch-green.vercel.app/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="MintonMatch 로고">
+  <meta property="og:url" content="https://shuttlematch-green.vercel.app/app.html">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="css/app.css?v=20261217m">
+  <script>
+    // Filled in by the deploy step. Both values are PUBLISHABLE (safe to ship to browsers):
+    // the project URL and the publishable key. Never put the service role key here.
+    window.__MM_CONFIG__ = { supabaseUrl: 'https://fiucgejikgwzlszvtmue.supabase.co', publishableKey: 'sb_publishable_X8ghpPK8rK2xRd-4hOZDbw_dyGi7cUf' };
+  </script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    // Stitch "선셋 코랄 & 딥 틸" tokens. Preflight off so app.css keeps owning base element styles.
+    tailwind.config = {
+      corePlugins: { preflight: false },
+      theme: { extend: {
+        colors: {
+          primary: '#005c55', 'primary-container': '#0f766e', 'primary-fixed': '#ccfbf1',
+          'on-primary': '#ffffff', 'on-primary-fixed-variant': '#115e59',
+          secondary: '#ea580c', 'secondary-container': '#f97316', 'secondary-fixed': '#ffedd5',
+          'on-secondary': '#ffffff', 'on-secondary-fixed-variant': '#c2410c',
+          surface: '#f7faf8', 'surface-container-lowest': '#ffffff', 'surface-container-low': '#f1f4f3',
+          'surface-container': '#ebefed', 'surface-container-high': '#e5e9e7',
+          'on-surface': '#181c1c', 'on-surface-variant': '#3e4947', 'on-secondary-fixed': '#7c2d12',
+          'surface-container-highest': '#e0e3e1', 'tertiary-container': '#f43f5e', 'charcoal-ink': '#0f172a',
+          'on-error-container': '#410002',
+          outline: '#6e7977', 'outline-variant': '#bdc9c6', error: '#ba1a1a', 'error-container': '#ffdad6',
+        },
+        spacing: { 'space-xs': '0.25rem', 'space-sm': '0.5rem', 'space-md': '1rem', 'space-lg': '1.5rem', 'space-xl': '2rem', gutter: '1.25rem' },
+        fontSize: {
+          'headline-md': ['22px', { lineHeight: '28px', fontWeight: '600' }],
+          'headline-sm': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+          'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+          'headline-lg': ['26px', { lineHeight: '32px', fontWeight: '700' }],
+          'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+          'label-sm': ['11px', { lineHeight: '14px', fontWeight: '600' }],
+          'body-md': ['14px', { lineHeight: '20px' }],
+        },
+      } },
+    };
+  </script>
+  <script src="vendor/supabase.js"></script>
+  <script type="module" src="js/app.js?v=20261217m"></script>
+</head>
+<body>
+  <header class="app-header sticky top-0 z-30 bg-surface-container-lowest/95 backdrop-blur-md border-b border-outline-variant/60 shadow-sm">
+    <div class="flex flex-wrap justify-between items-center gap-3 w-full">
+      <div class="flex items-center gap-4">
+        <h1 class="brand">Minton<span>Match</span></h1>
+        <span id="club-pill" class="club-pill" hidden><span class="club-pill-dot" aria-hidden="true"></span><span id="club-pill-name"></span></span>
+      </div>
+    </div>
+    <p id="message" class="message" role="alert"></p>
+  </header>
+
+  <section id="view-loading" class="view view-center" aria-busy="true">
+    <p class="loading">불러오는 중…</p>
+  </section>
+
+  <section id="view-login" class="view view-center" hidden>
+    <div class="panel panel-narrow auth-card">
+      <p class="auth-brand" aria-hidden="true">Minton<span>Match</span></p>
+      <h2 class="panel-title auth-title">관리자 로그인</h2>
+      <p class="auth-sub">소셜 계정으로 로그인하세요</p>
+      <p id="login-hint" class="hint"></p>
+      <div data-providers="sign-in" class="provider-list"></div>
+      <p class="fine-print auth-foot"><a href="privacy.html">개인정보처리방침</a></p>
+    </div>
+  </section>
+
+  <section id="view-first-login" class="view view-center" hidden>
+    <div class="panel panel-narrow auth-card">
+      <p class="auth-brand" aria-hidden="true">Minton<span>Match</span></p>
+      <h2 class="panel-title auth-title">클럽 만들기</h2>
+      <p class="hint">기존 클럽이 있으면 원래 쓰던 방식으로 로그인한 뒤 설정에서 이 로그인 수단을 연결하세요.</p>
+      <form id="club-form" class="stack">
+        <div class="field">
+          <label for="club-name">클럽명 (1~20자)</label>
+          <input id="club-name" type="text" maxlength="40" autocomplete="off" required>
+        </div>
+        <button type="submit" class="btn-primary btn-block">새 클럽 만들기</button>
+      </form>
+      <button type="button" id="other-login" class="btn-ghost btn-block">다른 방식으로 로그인</button>
+    </div>
+  </section>
+
+  <section id="view-club" class="view" hidden>
+    <div id="tab-courts" class="tab-panel">
+    <div id="board" class="board-area flex flex-col gap-space-lg">
+      <div class="board-head flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3"><h2 id="club-name-title" class="text-headline-md text-on-surface"></h2><span id="board-live-pill" class="bg-primary-fixed text-on-primary-fixed-variant text-label-md px-2.5 py-0.5 rounded-full" hidden>실시간 코트 현황</span></div>
+        <div class="flex items-center gap-2"><button type="button" id="share-link" class="btn-secondary" title="로그인 없이 볼 수 있는 읽기 전용 링크(1시간)">공유 링크</button><button type="button" id="share-revoke" class="btn-ghost" hidden>공유 중지</button><button type="button" id="grade-toggle" class="btn-secondary" aria-pressed="true">급수 숨기기</button><p id="board-info" class="board-info bg-surface-container-low border border-outline-variant/50 rounded-full px-3 py-1 text-label-md text-on-surface-variant tabular-nums"></p></div>
+      </div>
+      <form id="prep-form" class="panel prep-panel" hidden>
+        <div class="prep-head flex items-center justify-between gap-2">
+          <h3 class="panel-title">모임 준비</h3>
+          <output id="prep-count" class="prep-count"></output>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="prep-courts">코트 수 (1~8)</label>
+            <input id="prep-courts" type="number" inputmode="numeric" min="1" max="8" step="1" value="4" required>
+          </div>
+          <div class="field">
+            <label for="prep-mode">매칭 방식</label>
+            <select id="prep-mode"></select>
+          </div>
+          <div class="actions prep-actions">
+            <button type="submit" class="btn-primary btn-block btn-coral btn-start" data-mutation>모임 시작</button>
+          </div>
+        </div>
+        <p class="hint">아래 선수 명단에서 오늘 참가할 선수를 고르세요.</p>
+      </form>
+      <div id="courts" class="courts"></div>
+      <section id="notices-box" class="notices-box" hidden>
+        <div class="notices-head">
+          <svg class="notices-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"/></svg>
+          <h3 class="notices-title">코트 배정 및 운영 알림</h3>
+        </div>
+        <ul id="notices" class="notices" aria-live="polite"></ul>
+      </section>
+    </div>
+    </div>
+
+    <div id="tab-queue" class="tab-panel">
+      <div class="flex flex-wrap items-center gap-3 mb-4"><h2 class="text-headline-md text-on-surface" style="margin:0">대기 명단</h2><span class="bg-primary-fixed text-on-primary-fixed-variant text-label-md px-2.5 py-0.5 rounded-full">참가자 상태와 순서</span></div>
+    <div id="participants-block" class="block">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-outline-variant/40"><h3 class="block-title" style="margin:0;padding:0;border:0">전체 대기 순서</h3><span class="text-label-md text-on-surface-variant">휴식 · 귀가 · 복귀</span></div>
+      <ul id="participant-list" class="participants"></ul>
+    </div>
+
+    <details id="session-bar" class="block ops-block" hidden>
+      <summary class="ops-summary"><span class="block-title">운영 설정</span><span class="hint">코트 수 · 매칭 방식 · 모임 마감</span></summary>
+      <form id="settings-form" class="settings-form">
+        <div class="field">
+          <label for="set-courts">코트 수</label>
+          <input id="set-courts" type="number" inputmode="numeric" min="1" max="8" step="1" required>
+        </div>
+        <div class="field">
+          <label for="set-mode">매칭 방식</label>
+          <select id="set-mode"></select>
+        </div>
+        <button type="submit" class="btn-secondary" data-mutation>설정 저장</button>
+      </form>
+      <div class="ops-danger">
+        <button type="button" id="session-close" class="btn-danger-ghost" data-mutation>모임 마감</button>
+      </div>
+    </details>
+    </div>
+
+    <div id="tab-members" class="tab-panel roster-area">
+      <div class="flex flex-wrap items-center gap-3 mb-4"><h2 class="text-headline-md text-on-surface" style="margin:0">회원 관리</h2></div>
+    <div id="merge-entry" class="callout" hidden>
+      <button type="button" id="merge-start" class="btn-primary">두 클럽 합치기</button>
+    </div>
+
+    <div class="block">
+      <h3 class="block-title">선수 명단</h3>
+      <div class="field">
+        <label for="roster-search">이름 검색</label>
+        <input id="roster-search" type="search" autocomplete="off" enterkeyhint="search">
+      </div>
+      <div class="toolbar">
+        <div class="field field-file">
+          <label for="csv-file">CSV 올리기</label>
+          <input id="csv-file" type="file" accept=".csv,text/csv" data-mutation>
+        </div>
+        <button type="button" id="csv-download" class="btn-secondary">CSV 내려받기</button>
+        <button type="button" id="player-new" class="btn-primary" data-mutation>선수 직접 등록</button>
+      </div>
+      <div id="csv-result" class="result-box" hidden aria-live="polite">
+        <p id="csv-result-headline" class="result-headline"></p>
+        <ul id="csv-result-lines" class="result-lines"></ul>
+      </div>
+      <form id="player-form" class="panel form-panel" hidden>
+        <h4 id="player-form-title" class="panel-title">선수 직접 등록</h4>
+        <div class="form-grid">
+          <div class="field span-2">
+            <label for="pf-name">이름</label>
+            <input id="pf-name" type="text" autocomplete="off" required>
+          </div>
+          <div class="field">
+            <label for="pf-gender">성별</label>
+            <select id="pf-gender" required>
+              <option value="">선택</option>
+              <option value="남">남</option>
+              <option value="여">여</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pf-grade">급수</label>
+            <select id="pf-grade"></select>
+          </div>
+          <div class="field">
+            <label for="pf-years">구력(년)</label>
+            <input id="pf-years" type="number" inputmode="numeric" min="0" max="100" step="1">
+          </div>
+          <div class="field">
+            <label for="pf-months">구력(개월)</label>
+            <input id="pf-months" type="number" inputmode="numeric" min="0" max="11" step="1">
+          </div>
+          <div class="field span-2">
+            <label for="pf-date">등록일</label>
+            <input id="pf-date" type="date">
+          </div>
+        </div>
+        <div id="pf-errors" class="form-errors" role="alert"></div>
+        <div class="actions">
+          <button type="submit" class="btn-primary" data-mutation>저장</button>
+          <button type="button" id="pf-cancel" class="btn-ghost">취소</button>
+        </div>
+        <div id="pf-duplicate" class="callout callout-warn" hidden>
+          <p id="pf-duplicate-text"></p>
+          <div id="pf-candidates" class="choice-list" role="radiogroup" aria-label="기존 선수 고르기"></div>
+          <div class="actions">
+            <button type="button" id="pf-use-existing" class="btn-primary">기존 선수 선택</button>
+            <button type="button" id="pf-force-new" class="btn-secondary" data-mutation>다른 선수로 등록</button>
+            <button type="button" id="pf-dup-cancel" class="btn-ghost">취소</button>
+          </div>
+        </div>
+      </form>
+      <ul id="roster-list" class="roster-list"></ul>
+    </div>
+
+
+    <div class="block block-settings">
+      <h3 class="block-title">설정</h3>
+      <p class="sub-title">다른 로그인 수단 연결</p>
+      <div data-providers="link" class="provider-list provider-inline"></div>
+      <div class="actions">
+        <button type="button" id="sign-out" class="btn-secondary">로그아웃</button>
+        <button type="button" id="withdraw-start" class="btn-danger-ghost">클럽 삭제(탈퇴)</button>
+      </div>
+      <form id="withdraw-form" class="callout callout-danger stack" hidden>
+        <p>클럽을 삭제하면 클럽·선수·모임·계정·연결된 로그인 수단이 모두 즉시 완전 삭제됩니다. 유예 기간이 없으며 되돌릴 수 없습니다.</p>
+        <div class="field">
+          <label for="withdraw-name">삭제하려면 클럽명을 그대로 입력하세요</label>
+          <input id="withdraw-name" type="text" autocomplete="off" required>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn-danger" data-mutation>모든 데이터 삭제</button>
+          <button type="button" id="withdraw-cancel" class="btn-ghost">취소</button>
+        </div>
+      </form>
+    </div>
+    </div>
+  </section>
+
+  <section id="view-merge-login" class="view view-center" hidden>
+    <div class="panel panel-narrow auth-card">
+      <h2 class="panel-title auth-title">두 클럽 합치기 · 1단계</h2>
+      <p class="hint">합칠 다른 계정으로 로그인하세요. 합치기 코드는 10분 동안 유효합니다.</p>
+      <div data-providers="merge-sign-in" class="provider-list"></div>
+      <button type="button" class="btn-ghost btn-block" data-merge-cancel>합치기 취소</button>
+    </div>
+  </section>
+
+  <section id="view-merge-preview" class="view view-center" hidden>
+    <div class="panel panel-narrow auth-card">
+      <h2 class="panel-title auth-title">두 클럽 합치기 · 2단계</h2>
+      <p class="hint">남길 클럽을 고르세요. 다른 클럽과 그 선수·모임은 삭제됩니다.</p>
+      <div id="merge-clubs" class="choice-list" role="radiogroup" aria-label="남길 클럽"></div>
+      <form id="discard-form" class="stack">
+        <div class="field">
+          <label for="discard-name">삭제할 클럽명을 그대로 입력하세요</label>
+          <input id="discard-name" type="text" autocomplete="off" required>
+        </div>
+        <button type="submit" class="btn-danger btn-block">합치기</button>
+      </form>
+      <button type="button" class="btn-ghost btn-block" data-merge-cancel>합치기 취소</button>
+    </div>
+  </section>
+
+  <section id="view-relink" class="view view-center" hidden>
+    <div class="panel panel-narrow auth-card">
+      <p id="relink-text" class="hint"></p>
+      <div data-providers="relink" class="provider-list"></div>
+    </div>
+  </section>
+
+  <dialog id="court-dialog" class="sheet stitch-dialog" aria-labelledby="court-dialog-title">
+    <form method="dialog" class="sheet-head">
+      <h3 id="court-dialog-title"></h3>
+      <button type="submit" class="btn-ghost sheet-close" aria-label="닫기">×</button>
+    </form>
+    <div id="court-dialog-body" class="sheet-body"></div>
+  </dialog>
+  <footer class="app-footer"><a href="privacy.html">개인정보처리방침</a><span id="app-version"></span></footer>
+</body>
+</html>

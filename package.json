@@ -1,0 +1,18 @@
+{
+  "name": "mintonmatch",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "pretest": "node scripts/copy-shared.mjs",
+    "test": "node --test tests/unit/",
+    "test:int": "node --test tests/integration/",
+    "build": "node scripts/copy-vendor.mjs && node scripts/copy-shared.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0"
+  }
+}

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>P0 Spike S1~S4</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 12px; }
+  fieldset { margin-bottom: 14px; }
+  button { margin: 3px; padding: 6px 10px; }
+  input { width: 100%; box-sizing: border-box; margin: 2px 0 6px; }
+  pre { background: #f4f4f4; padding: 10px; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>P0 Spike — Supabase Identity Linking</h1>
+
+<fieldset>
+  <legend>연결 설정 (브라우저 localStorage에만 저장)</legend>
+  Project URL <input id="url" placeholder="https://xxxx.supabase.co">
+  anon / publishable key <input id="key">
+  <button id="save">저장 후 새로고침</button>
+</fieldset>
+
+<fieldset>
+  <legend>로그인</legend>
+  <button data-signin="kakao">카카오 로그인</button>
+  <button data-signin="google">구글 로그인</button>
+  <button id="signout">로그아웃</button>
+</fieldset>
+
+<fieldset>
+  <legend>수동 연결 (S3, S4)</legend>
+  <button data-link="google">구글 연결 linkIdentity</button>
+  <button data-link="kakao">카카오 연결 linkIdentity</button>
+</fieldset>
+
+<fieldset>
+  <legend>상태 확인</legend>
+  <button id="session">getSession (로컬 토큰)</button>
+  <button id="user">getUser (서버 검증)</button>
+  <button id="rls">RLS 테이블 select/insert (S4)</button>
+</fieldset>
+
+<h3>결과</h3>
+<pre id="out">-</pre>
+
+<script src="/vendor/supabase.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  $('url').value = localStorage.getItem('spike_url') || '';
+  $('key').value = localStorage.getItem('spike_key') || '';
+  $('save').onclick = () => {
+    localStorage.setItem('spike_url', $('url').value.trim());
+    localStorage.setItem('spike_key', $('key').value.trim());
+    location.reload();
+  };
+
+  const out = (label, data) => {
+    const text = `[${new Date().toLocaleTimeString()}] ${label}\n${JSON.stringify(data, null, 2)}`;
+    $('out').textContent = text;
+    console.log(text);
+  };
+
+  const url = localStorage.getItem('spike_url');
+  const key = localStorage.getItem('spike_key');
+  const sb = url && key ? supabase.createClient(url, key) : null;
+  if (!sb) out('설정 필요', 'Project URL과 key를 입력하세요');
+
+  const summarize = (user) => user && {
+    id: user.id,
+    email: user.email,
+    identities: (user.identities || []).map((i) => ({
+      provider: i.provider, identity_id: i.identity_id, email: i.identity_data?.email ?? null,
+    })),
+  };
+
+  const redirectTo = location.origin + location.pathname;
+
+  document.querySelectorAll('[data-signin]').forEach((b) => b.onclick = async () => {
+    const { error } = await sb.auth.signInWithOAuth({ provider: b.dataset.signin, options: { redirectTo } });
+    if (error) out('signIn 오류', error);
+  });
+
+  document.querySelectorAll('[data-link]').forEach((b) => b.onclick = async () => {
+    const { data, error } = await sb.auth.linkIdentity({ provider: b.dataset.link, options: { redirectTo } });
+    out(error ? 'linkIdentity 오류' : 'linkIdentity 진행', error ? { code: error.code, message: error.message, status: error.status } : data);
+  });
+
+  $('signout').onclick = async () => out('signOut', await sb.auth.signOut());
+  $('session').onclick = async () => {
+    const { data, error } = await sb.auth.getSession();
+    out('getSession', error || { user: summarize(data.session?.user), expires_at: data.session && new Date(data.session.expires_at * 1000).toLocaleString() });
+  };
+  $('user').onclick = async () => {
+    const { data, error } = await sb.auth.getUser();
+    out('getUser', error ? { code: error.code, message: error.message, status: error.status } : summarize(data.user));
+  };
+  $('rls').onclick = async () => {
+    const ins = await sb.from('spike_notes').insert({ body: 'spike ' + Date.now() }).select();
+    const sel = await sb.from('spike_notes').select('*');
+    out('RLS 테스트', { insert: { data: ins.data, error: ins.error }, select: { data: sel.data, error: sel.error } });
+  };
+
+  // OAuth 복귀 시: URL 오류 파라미터 표시, 아니면 사용자 요약
+  window.addEventListener('load', async () => {
+    if (!sb) return;
+    const params = new URLSearchParams(location.search + '&' + location.hash.slice(1));
+    if (params.get('error')) {
+      out('OAuth 복귀 오류', Object.fromEntries(params));
+      return;
+    }
+    const { data } = await sb.auth.getSession();
+    if (data.session) out('현재 로그인', summarize(data.session.user));
+  });
+</script>
+</body>
+</html>

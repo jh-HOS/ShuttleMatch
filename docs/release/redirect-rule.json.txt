@@ -1,0 +1,6 @@
+{
+  "source": "/:path*",
+  "has": [{ "type": "host", "value": "shuttlematch-green\\.vercel\\.app" }],
+  "destination": "https://<가비아도메인>/:path*",
+  "permanent": true
+}

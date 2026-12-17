@@ -1,0 +1,1333 @@
+/* MintonMatch v2 app screen (PRD 4.1, 4.3, 4.4). Also used by privacy.html.
+
+   Palette rationale — "체육관 코트": the app lives in gyms, on phones held by club managers
+   and on a big screen beside the courts. Colours come from the court itself:
+   - court green (#1E6B4F / deep #144A37): the PVC mat; the single brand colour, used for
+     primary actions and the board so the courts read as the hero of the screen.
+   - line white: court lines and text on the floor.
+   - shuttle cork (#C98A2B / notice tint #FFF3D9): the only warm accent, reserved for
+     assignment notices (배정 공지) so a new match is the one thing that pops.
+   - cool gym-wall neutrals (#F3F5F4 … #17211C) for everything else; no cream, no blue.
+   - red (#B42318) only for irreversible deletion.
+   All text/background pairs meet WCAG AA (body ink on surface ≈ 15:1, muted ≈ 6.4:1,
+   white on court green ≈ 6.6:1). */
+
+:root {
+  /* colour */
+  --c-ink: #181c1c;
+  --c-ink-muted: #3e4947;
+  --c-surface: #f7faf8;
+  --c-panel: #ffffff;
+  --c-border: #bdc9c6;
+  --c-border-strong: #6e7977; /* >= 3:1 on white/surface for input borders */
+  --c-court: #0f766e;
+  --c-court-deep: #005c55;
+  --c-court-tint: #ccfbf1;
+  --c-line: #ffffff;
+  --c-net: #e9ecea;
+  --c-cork: #ea580c;
+  --c-cork-tint: #ffedd5;
+  --c-cork-ink: #9a3412;
+  --c-danger: #ba1a1a;
+  --c-danger-tint: #fdecea;
+  --c-disabled-bg: #e4e8e6;
+  --c-disabled-ink: #6b7872;
+  --c-focus: #005c55;
+
+  /* type: system Korean stack, no web fonts */
+  --font: "Pretendard", "Inter", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕",
+    "Noto Sans KR", system-ui, sans-serif;
+  --fs-xs: 0.875rem;   /* 14px — smallest Korean text */
+  --fs-sm: 0.875rem;   /* 14px — meta, hints */
+  --fs-md: 1rem;       /* 16px — body, inputs (no iOS zoom) */
+  --fs-lg: 1.125rem;   /* 18px — block titles */
+  --fs-xl: 1.375rem;   /* 22px — club name */
+  --fs-2xl: 1.625rem;  /* 26px — brand */
+
+  /* spacing (4px base) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+
+  --radius-sm: 8px;
+  --radius: 16px;
+  --tap: 44px;
+  --shadow-card: 0 2px 8px rgb(17 24 39 / 0.06);
+  --shadow-active: 0 6px 18px rgb(15 118 110 / 0.14);
+  --shadow-overlay: 0 12px 32px rgb(17 24 39 / 0.14);
+
+  --footer-h: 44px;
+
+  /* court geometry (--court-aspect / --court-width are overwritten from layout.js courtCssVars) */
+  --court-floor: var(--c-court);
+  --court-line: var(--c-line);
+  --court-net: var(--c-net);
+  --court-aspect: 13.4 / 6.1;
+  --court-width: 220px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; scroll-padding-bottom: calc(var(--footer-h) + var(--sp-4)); }
+
+body {
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--c-ink);
+  background: var(--c-surface);
+  margin: 0 auto;
+  max-width: 1280px;
+  padding: 0 var(--sp-4) calc(var(--footer-h) + var(--sp-4)); /* last roster button stays above the fixed footer */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+h1, h2, h3, h4 { line-height: 1.3; letter-spacing: -0.01em; }
+p { margin: 0 0 var(--sp-3); }
+a { color: var(--c-court-deep); text-underline-offset: 2px; }
+a:hover { color: var(--c-ink); }
+
+[hidden] { display: none !important; }
+
+:focus-visible {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* --- header + global message --- */
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+  padding: var(--sp-3) 0;
+}
+.brand {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--c-court-deep);
+}
+.brand span { color: var(--c-ink); font-weight: 600; }
+
+.message {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-danger);
+}
+.message:not(:empty) {
+  position: sticky;
+  top: 0;
+  z-index: 4; /* above the fixed-top board (2) and footer (3) */
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-danger-tint);
+  border-left: 4px solid var(--c-danger);
+  border-radius: var(--radius-sm);
+}
+.message[data-tone="ok"] { color: var(--c-court-deep); }
+.message[data-tone="ok"]:not(:empty) { background: var(--c-court-tint); border-left-color: var(--c-court); }
+
+/* --- views + panels --- */
+
+.view { margin-top: var(--sp-2); }
+.view-center { display: flex; justify-content: center; padding-top: var(--sp-5); }
+
+.panel {
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: var(--sp-5);
+}
+.panel-narrow { width: 100%; max-width: 440px; }
+.panel-title { margin: 0 0 var(--sp-3); font-size: var(--fs-lg); font-weight: 700; }
+.panel > :last-child { margin-bottom: 0; }
+
+.hint { color: var(--c-ink-muted); font-size: var(--fs-sm); }
+.hint:empty { display: none; }
+.fine-print { margin: var(--sp-4) 0 0; font-size: var(--fs-sm); text-align: center; }
+
+.loading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--c-ink-muted);
+}
+.loading::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--c-border);
+  border-top-color: var(--c-court);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.stack { display: flex; flex-direction: column; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+
+/* --- form controls --- */
+
+.field { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+label { font-size: var(--fs-sm); font-weight: 600; color: var(--c-ink); }
+
+input[type="text"],
+input[type="search"],
+input[type="number"],
+input[type="date"],
+select {
+  font: inherit;
+  font-size: var(--fs-md);
+  color: var(--c-ink);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-panel);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--radius-sm);
+}
+input:focus-visible, select:focus-visible { outline-offset: 0; border-color: var(--c-focus); }
+input[type="file"] { font: inherit; font-size: var(--fs-sm); max-width: 100%; min-height: var(--tap); }
+input[type="file"]::file-selector-button {
+  font: inherit;
+  min-height: var(--tap);
+  margin-right: var(--sp-2);
+  padding: 0 var(--sp-3);
+  color: var(--c-court-deep);
+  background: var(--c-panel);
+  border: 1px solid var(--c-court);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* --- buttons ---
+   Default <button> (incl. JS-created provider/roster buttons) = secondary. */
+
+button {
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 var(--sp-4);
+  color: var(--c-court-deep);
+  background: var(--c-panel);
+  border: 1px solid var(--c-court);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 120ms, color 120ms, border-color 120ms;
+}
+button:not(:disabled):hover { background: var(--c-court-tint); }
+button:not(:disabled):active { transform: translateY(1px); }
+
+.btn-secondary { color: var(--c-court-deep); background: var(--c-panel); border-color: var(--c-court); }
+.btn-secondary:not(:disabled):hover { background: var(--c-court-tint); }
+.btn-compact { min-width: var(--tap); padding: 0 var(--sp-2); font-size: var(--fs-sm); }
+.btn-primary { color: var(--c-line); background: var(--c-court); border-color: var(--c-court); }
+.btn-primary:not(:disabled):hover { background: var(--c-court-deep); }
+.btn-ghost { color: var(--c-ink-muted); background: transparent; border-color: transparent; }
+.btn-ghost:not(:disabled):hover { color: var(--c-ink); background: var(--c-disabled-bg); }
+.btn-danger { color: #fff; background: var(--c-danger); border-color: var(--c-danger); }
+.btn-danger:not(:disabled):hover { background: #8f1c13; }
+.btn-danger-ghost { color: var(--c-danger); background: transparent; border-color: var(--c-danger); }
+.btn-danger-ghost:not(:disabled):hover { background: var(--c-danger-tint); }
+.btn-block { width: 100%; }
+
+/* Disabled (offline / reconnecting [data-mutation], merge radios): flat grey, hatched, no hover.
+   Clearly different from every enabled variant, not just a lighter tint. */
+button:disabled,
+input[type="file"]:disabled::file-selector-button {
+  color: var(--c-disabled-ink);
+  background: repeating-linear-gradient(135deg, var(--c-disabled-bg) 0 6px, #edf0ee 6px 12px);
+  border: 1px dashed var(--c-border-strong);
+  cursor: not-allowed;
+  transform: none;
+}
+input:disabled, select:disabled { color: var(--c-disabled-ink); background: var(--c-disabled-bg); cursor: not-allowed; }
+
+/* --- login provider lists --- */
+
+.provider-list { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.provider-list button { width: 100%; }
+.provider-inline { flex-direction: row; flex-wrap: wrap; }
+.provider-inline button { width: auto; }
+
+/* --- callouts + choice lists (duplicate candidates, merge clubs) --- */
+
+.callout {
+  margin: var(--sp-3) 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-court-tint);
+  border-left: 4px solid var(--c-court);
+  border-radius: var(--radius-sm);
+}
+.callout-warn { background: var(--c-cork-tint); border-left-color: var(--c-cork); }
+.callout-danger { background: var(--c-danger-tint); border-left-color: var(--c-danger); }
+.callout > p { font-weight: 600; }
+
+.choice-list { display: flex; flex-direction: column; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.choice-list:empty { display: none; }
+.choice-list label,
+.club-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
+  font-weight: 500;
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.choice-list label:has(input:checked) { border-color: var(--c-court); box-shadow: inset 0 0 0 1px var(--c-court); }
+.choice-list label:has(input:disabled) { color: var(--c-disabled-ink); background: var(--c-disabled-bg); cursor: not-allowed; }
+input[type="radio"] { width: 20px; height: 20px; margin: 0; accent-color: var(--c-court); flex: none; }
+
+/* --- board (PRD 4.4) --- */
+
+.board-area {
+  background: var(--c-surface);
+  padding-bottom: var(--sp-3);
+}
+.board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-3);
+  margin-bottom: var(--sp-2);
+}
+.board-area h2 { margin: 0; font-size: var(--fs-xl); font-weight: 800; letter-spacing: -0.02em; }
+.board-info {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.courts {
+  display: grid;
+  gap: var(--sp-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--court-width)), 1fr));
+}
+
+.court-card { min-width: 0; }
+.court-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+.court-head > :first-child { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.court-head .court-status {
+  padding: 1px var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--c-court-deep);
+  background: var(--c-court-tint);
+  border-radius: 999px;
+}
+.court-card[data-status="retiring"] .court-status { color: var(--c-cork-ink); background: var(--c-cork-tint); }
+.court-card[data-empty] .court-status { color: var(--c-ink-muted); background: var(--c-disabled-bg); }
+
+/* The court (PRD 3): floor, white lines, centre net at the real 13.4 x 6.1 ratio. Lines live on
+   their own layer (.court-lines, drawn from app.js COURT_LINES); names sit on opaque plates in
+   each team's half, one per service box, layered above the lines so no line ever cuts a name.
+   Geometry, as % of length (x) / width (y):
+     doubles long-service line 0.76 m from the back  -> 5.67%
+     short service line 1.98 m from the net          -> 35.22%
+     singles sideline 0.46 m in from the doubles one -> 7.54%   */
+.court {
+  --line: 2px;
+  --court-margin: 6px; /* floor visible around the outer line; shrinks first on small screens */
+  position: relative;
+  aspect-ratio: var(--court-aspect);
+  width: 100%;
+  background: var(--court-floor);
+  border-radius: var(--radius-sm);
+  box-shadow: inset 0 0 0 1px var(--c-court-deep);
+  color: var(--c-line);
+  overflow: hidden;
+}
+.court-lines {
+  position: absolute;
+  inset: var(--court-margin);
+  border: var(--line) solid var(--court-line);
+  pointer-events: none;
+}
+.court-lines i { position: absolute; background: var(--court-line); }
+.court-lines .line-back-l, .court-lines .line-back-r,
+.court-lines .line-short-l, .court-lines .line-short-r { top: 0; bottom: 0; width: var(--line); }
+.court-lines .line-back-l { left: 5.67%; }
+.court-lines .line-back-r { right: 5.67%; }
+.court-lines .line-short-l { left: 35.22%; }
+.court-lines .line-short-r { right: 35.22%; }
+.court-lines .line-side-t, .court-lines .line-side-b { left: 0; right: 0; height: var(--line); }
+.court-lines .line-side-t { top: 7.54%; }
+.court-lines .line-side-b { bottom: 7.54%; }
+.court-lines .line-centre-l, .court-lines .line-centre-r { top: calc(50% - var(--line) / 2); height: var(--line); width: 35.22%; }
+.court-lines .line-centre-l { left: 0; }
+.court-lines .line-centre-r { right: 0; }
+.court-lines .line-net { /* the net: slightly wider, light grey, posts past the sidelines */
+  top: calc(-1 * var(--court-margin));
+  bottom: calc(-1 * var(--court-margin));
+  left: calc(50% - 2px);
+  width: 4px;
+  background: var(--court-net);
+  box-shadow: 0 0 0 1px var(--c-court-deep);
+}
+/* Each team fills its half; two rows = the two service boxes. */
+.court-team {
+  position: absolute;
+  top: var(--court-margin);
+  bottom: var(--court-margin);
+  z-index: 1;
+  width: calc(50% - var(--court-margin) - 4px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  place-items: center;
+  min-width: 0;
+}
+.court-team-a { left: var(--court-margin); }
+.court-team-b { right: var(--court-margin); }
+.court-team li { display: flex; justify-content: center; min-width: 0; max-width: 100%; }
+.court-name {
+  display: block;
+  max-width: 100%;
+  padding: 1px var(--sp-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: clamp(0.875rem, 1.6vw, 1.0625rem);
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--c-line);
+  background: var(--c-court-deep);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+/* Tapping a name opens that player's actions: the button fills its service box (>= 44px tall
+   wherever the court is), only the plate is visible. */
+.court-team li { align-self: stretch; justify-self: stretch; align-items: center; }
+.court-hit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 2px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+.court-hit:not(:disabled):hover { background: transparent; }
+.court-hit:not(:disabled):hover .court-name { background: #0e3a2a; border-color: #fff; }
+.court-hit:disabled { background: transparent; border: 0; }
+.court-hit:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.court-card[data-empty] .court { background: #5f8574; }
+.court-card[data-empty] .court-lines { opacity: 0.7; }
+.court-card[data-status="disabled"] { opacity: 0.5; }
+
+/* Assignment notices: the one warm accent on the board. */
+.notices { margin: var(--sp-3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--sp-2); }
+.notices li {
+  padding: var(--sp-2) var(--sp-3);
+  font-weight: 700;
+  color: var(--c-cork-ink);
+  background: var(--c-cork-tint);
+  border-left: 5px solid var(--c-cork);
+  border-radius: var(--radius-sm);
+}
+
+/* --- roster area --- */
+
+.roster-area { padding-top: var(--sp-2); }
+
+.block {
+  margin-top: var(--sp-4);
+  padding: var(--sp-4);
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+}
+.block-title {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-lg);
+  font-weight: 800;
+}
+.sub-title { font-size: var(--fs-sm); font-weight: 600; color: var(--c-ink-muted); margin-bottom: var(--sp-2); }
+.block-settings { border-style: dashed; }
+
+.participants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.participants:empty::before { content: '참가자가 없습니다.'; color: var(--c-ink-muted); font-size: var(--fs-sm); }
+.participants li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 36px;
+  padding: var(--sp-1) var(--sp-3);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  font-weight: 600;
+}
+.participants .participant-status { font-size: var(--fs-sm); font-weight: 500; color: var(--c-ink-muted); }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-2) var(--sp-3);
+  margin: var(--sp-3) 0;
+}
+.field-file { flex: 1 1 240px; }
+
+.result-box {
+  margin: var(--sp-3) 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-sm);
+}
+.result-headline { font-weight: 700; margin-bottom: var(--sp-2); }
+.result-lines { margin: 0; padding-left: var(--sp-5); font-size: var(--fs-sm); max-height: 12rem; overflow-y: auto; }
+
+.form-panel { margin: var(--sp-3) 0; padding: var(--sp-4); border-color: var(--c-court); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.span-2 { grid-column: 1 / -1; }
+.form-errors { margin-top: var(--sp-2); color: var(--c-danger); font-size: var(--fs-sm); font-weight: 600; }
+.form-errors:empty { display: none; }
+.form-errors p { margin: 0 0 var(--sp-1); }
+
+.roster-list { margin: var(--sp-3) 0 0; padding: 0; list-style: none; }
+.roster-list:empty { display: none; }
+.roster-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: calc(var(--tap) + var(--sp-2));
+  padding: var(--sp-1) 0;
+  border-top: 1px solid var(--c-border);
+}
+.roster-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.roster-tools { display: flex; flex: none; gap: var(--sp-1); }
+.roster-tools .btn-ghost { color: var(--c-court-deep); }
+.roster-tools .btn-ghost:last-child:not(:disabled) { color: var(--c-danger); }
+.roster-tools .btn-ghost:last-child:not(:disabled):hover { background: var(--c-danger-tint); }
+/* Prep: the whole left side (chip + name) toggles "오늘 참가". */
+.roster-list label.attend {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  min-height: var(--tap);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  cursor: pointer;
+}
+.roster-list li input[type="checkbox"] { width: 22px; height: 22px; margin: 0; accent-color: var(--c-court); flex: none; }
+.attend-chip {
+  flex: none;
+  padding: 1px var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  color: var(--c-ink-muted);
+  border: 1px solid var(--c-border-strong);
+  border-radius: 999px;
+}
+.roster-list li[data-attending] { background: var(--c-court-tint); }
+.roster-list li[data-attending] .attend-chip { color: var(--c-line); background: var(--c-court); border-color: var(--c-court); }
+@media (min-width: 720px) {
+  .form-grid { grid-template-columns: 2fr 1fr 1fr; }
+  .form-grid .span-2:first-child { grid-column: 1 / 2; }
+}
+
+/* --- layout modes (PRD 4.4.1; mode chosen by layout.js) --- */
+
+/* Layout modes (body[data-layout], set by app.js) no longer pin or split the screen: the club
+   view is one page (courts, waiting list, roster) that simply scrolls. */
+
+@media (max-width: 480px) {
+  body { padding-left: var(--sp-2); padding-right: var(--sp-2); }
+  /* 2 columns so 4 courts fit in 2 rows and leave room for the roster (PRD 4.4.1).
+     Overrides the --court-width auto-fill from courtCssVars, so COURT_WIDTH_PX needs no change. */
+  .courts { gap: var(--sp-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .court-card { padding: var(--sp-1); border-radius: var(--radius-sm); }
+  .court { --court-margin: 3px; --line: 1.5px; }
+  .court-name { padding: 0 6px; }
+  .court-actions { gap: var(--sp-1); margin-top: var(--sp-1); }
+  .court-actions button { padding: 0 var(--sp-2); }
+  .panel { padding: var(--sp-4); }
+  .block { padding: var(--sp-3); }
+  .view-center { padding-top: var(--sp-2); }
+}
+
+/* Large board screens (gym TV): bigger names on the courts. */
+@media (min-width: 1600px) {
+  .court-name { font-size: 1.25rem; }
+  .board-area h2 { font-size: 1.75rem; }
+}
+
+/* --- footer (bottom-right version; never covers the last roster button) --- */
+
+.app-footer {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  height: var(--footer-h);
+  padding: 0 var(--sp-3);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+  font-size: var(--fs-xs);
+  color: var(--c-ink-muted);
+  background: rgb(243 245 244 / 0.94);
+  border-top: 1px solid var(--c-border);
+}
+.app-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--sp-2);
+  color: var(--c-ink-muted);
+}
+#app-version { font-variant-numeric: tabular-nums; }
+
+/* --- privacy.html (static document) --- */
+
+body > main { max-width: 720px; }
+body > main section {
+  margin-top: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+}
+body > main h2 { margin: 0 0 var(--sp-2); font-size: var(--fs-lg); }
+body > main ul { padding-left: var(--sp-5); }
+body > main li + li { margin-top: var(--sp-1); }
+
+/* --- session operation (모임 준비 / 경기 조작) --- */
+
+.prep-panel { margin-bottom: var(--sp-3); }
+.prep-count { font-size: var(--fs-sm); font-weight: 700; color: var(--c-ink-muted); align-self: center; }
+/* 운영 설정: collapsed by default under the participants; 모임 마감 sits apart in danger style. */
+.ops-block { padding: 0; }
+.ops-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sp-3);
+  min-height: var(--tap);
+  padding: var(--sp-3) var(--sp-4);
+  cursor: pointer;
+  list-style: none;
+}
+.ops-summary::-webkit-details-marker { display: none; }
+.ops-summary::before {
+  content: '';
+  align-self: center;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--c-ink-muted);
+  border-bottom: 2px solid var(--c-ink-muted);
+  transform: rotate(-45deg);
+  transition: transform 120ms;
+}
+.ops-block[open] > .ops-summary::before { transform: rotate(45deg); }
+.ops-summary .block-title { margin: 0; }
+.ops-summary .hint { margin: 0; }
+.ops-block > :not(summary) { margin: 0 var(--sp-4) var(--sp-4); }
+.settings-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-2) var(--sp-3); }
+.settings-form .field { flex: 1 1 8rem; max-width: 14rem; }
+.ops-danger {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--sp-3);
+  border-top: 1px dashed var(--c-border);
+}
+/* Court card: drawing + one row [경기 종료] [조작]. Everything else lives in #court-dialog. */
+.court-card {
+  padding: var(--sp-2);
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+}
+.court-actions { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
+.court-actions > :first-child { flex: 1 1 auto; }
+.court-actions button, .participants li button, .notices li button {
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
+}
+.court-actions .court-more { flex: none; }
+/* Court controls sheet: bottom sheet on phones, centred panel on wide screens. */
+.sheet {
+  width: min(100%, 520px);
+  max-height: min(85dvh, 720px);
+  margin: auto auto 0;
+  padding: 0;
+  color: var(--c-ink);
+  background: var(--c-panel);
+  border: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: 0 -8px 32px rgb(0 0 0 / 0.25);
+  overflow: hidden;
+}
+.sheet[open] { display: flex; flex-direction: column; }
+.sheet::backdrop { background: rgb(23 33 28 / 0.5); }
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  color: var(--c-line);
+  background: var(--c-court);
+}
+.sheet-head h3 { margin: 0; font-size: var(--fs-lg); font-weight: 800; }
+.sheet-head .btn-ghost { color: var(--c-line); }
+.sheet-head .btn-ghost:not(:disabled):hover { color: var(--c-line); background: var(--c-court-deep); }
+.sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); }
+.sheet-section { padding: var(--sp-3) 0; }
+.sheet-section + .sheet-section { border-top: 1px solid var(--c-border); }
+.sheet-section h4 { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); font-weight: 700; color: var(--c-ink-muted); }
+.sheet-players { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--sp-2); }
+.sheet-players li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-2);
+  padding: var(--sp-1) 0 var(--sp-1) var(--sp-3);
+  border-left: 4px solid var(--c-court);
+}
+.sheet-players li[data-team="b"] { border-left-color: var(--c-cork); }
+.sheet-players li[data-team="a"] + li[data-team="b"] { margin-top: var(--sp-2); }
+.sheet-player-name { font-weight: 700; }
+.sheet-players .pending { margin-left: var(--sp-2); font-size: var(--fs-sm); font-weight: 600; color: var(--c-cork-ink); }
+.player-actions, .sheet-row { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.player-actions button { padding: 0 var(--sp-3); font-size: var(--fs-sm); }
+.sheet-row button { flex: 1 1 8rem; }
+.court-swap { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); align-items: end; }
+.court-swap button { grid-column: 1 / -1; }
+.sheet-section h5 { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--fs-sm); font-weight: 700; }
+.court-teams { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); align-items: end; }
+.court-teams .form-errors { grid-column: 1 / -1; margin: 0; }
+.court-teams .form-errors:empty { display: none; }
+.court-teams button { grid-column: 1 / -1; }
+.player-adjust { flex-basis: 100%; display: grid; gap: var(--sp-2); padding: var(--sp-2) var(--sp-2) var(--sp-2) 0; }
+.player-adjust-row { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-2); align-items: end; }
+.player-adjust-label { margin: 0; font-size: var(--fs-sm); font-weight: 700; }
+@media (min-width: 720px) {
+  .sheet { margin: auto; border-radius: var(--radius); }
+}
+.participants li { flex-wrap: wrap; }
+.notices li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+
+.notices li > span { min-width: 0; }
+.notices li > button { flex: none; white-space: nowrap; }
+.participants li button { white-space: nowrap; }
+
+/* --- Stitch "선셋 코랄 & 딥 틸" layer (Stitch project "MintonMatch UI Refresh", 2026-12):
+   deep teal brand, coral/orange accent for time & notices, white surfaces with soft elevation,
+   white name plates on a teal-gradient court. --- */
+.app-header {
+  position: sticky; top: 0; z-index: 10;
+  margin: 0 calc(-1 * var(--sp-4));
+  padding: var(--sp-3) var(--sp-4);
+  background: rgb(255 255 255 / 0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgb(189 201 198 / 0.6);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+}
+.brand {
+  background: linear-gradient(90deg, #0f766e, #059669 50%, #f97316);
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+}
+.brand span { color: transparent; }
+.panel, .block {
+  border: 1px solid rgb(189 201 198 / 0.5);
+  box-shadow: var(--shadow-card);
+}
+.block-settings { border: 1px dashed var(--c-border-strong); box-shadow: none; }
+.board-area { padding-top: var(--sp-4); }
+.courts { gap: 20px; }
+.court-card {
+  padding: var(--sp-4);
+  border: 2px solid rgb(15 118 110 / 0.8);
+  border-radius: 12px;
+  box-shadow: var(--shadow-active);
+}
+.court-card[data-empty] { border: 1px solid var(--c-border); box-shadow: var(--shadow-card); }
+.court-head > :first-child { font-size: var(--fs-lg); }
+.court-head .court-status { color: #115e59; background: var(--c-court-tint); }
+.court {
+  background: linear-gradient(135deg, #115e59, #0f766e);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.9) inset;
+}
+.court-lines .line-net { box-shadow: 0 0 0 1px #115e59; }
+.court-name {
+  color: var(--c-ink);
+  background: #fff;
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.25);
+}
+.court-hit:not(:disabled):hover .court-name { background: var(--c-court-tint); color: #134e4a; }
+.court-card[data-empty] .court { background: #6b8f8b; }
+.btn-primary, .btn-secondary, .btn-danger, .btn-danger-ghost, .btn-ghost {
+  font-weight: 600; letter-spacing: 0.01em;
+  transition: background-color .15s, color .15s, border-color .15s, transform .1s;
+}
+.btn-primary { background: linear-gradient(90deg, #0f766e, #0d9488); border-color: #0f766e; }
+.btn-primary:hover:not(:disabled) { background: var(--c-court-deep); }
+.btn-secondary { color: var(--c-ink); border-color: var(--c-border); }
+.btn-secondary:hover:not(:disabled) { background: #f1f4f3; }
+.court-actions > :first-child:not(:disabled):hover {
+  color: #93000a; background: #ffdad6; border-color: #ba1a1a;
+}
+button:active:not(:disabled) { transform: scale(0.97); }
+input:focus-visible, select:focus-visible { outline: 2px solid var(--c-court); outline-offset: 0; }
+.board-info, .participants, .court-head, .prep-count, .notices { font-variant-numeric: tabular-nums; }
+
+/* --- Stitch "대기 명단" screen: queue as numbered table rows --- */
+#participants-block { padding: 0; overflow: hidden; }
+#participants-block .block-title {
+  margin: 0; padding: 14px 20px;
+  border-bottom: 1px solid rgb(189 201 198 / 0.4);
+}
+.participants {
+  display: block;
+ 
+}
+.participants:empty::before { display: block; padding: var(--sp-4) 20px; }
+.participants li {
+  display: flex;
+  min-height: 52px;
+  padding: var(--sp-2) var(--sp-4);
+  gap: var(--sp-3);
+  background: none;
+  border: 0;
+  border-top: 1px solid rgb(189 201 198 / 0.4);
+  border-radius: 0;
+  font-weight: 500;
+  transition: background-color .15s;
+}
+.participants li:first-child { border-top: 0; }
+.participants li:hover { background: rgb(241 244 243 / 0.6); }
+.participant-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-ink); }
+.participants .participant-status {
+  flex: none;
+  padding: 2px var(--sp-2);
+  font-size: 0.75rem; font-weight: 600;
+  border-radius: 999px;
+  color: #115e59; background: var(--c-court-tint);
+}
+.participants li[data-status="playing"] .participant-status { color: #c2410c; background: #ffedd5; }
+.participants li[data-status="resting"] .participant-status,
+.participants li[data-status="left"] .participant-status { color: var(--c-ink-muted); background: #e5e9e7; }
+.participants li[data-status="left"] .participant-name { color: var(--c-ink-muted); }
+.participants li button {
+  min-height: 36px;
+  background: transparent; border-color: transparent;
+  color: var(--c-court-deep); font-weight: 600;
+}
+.participants li button:not(:disabled):hover { background: var(--c-court-tint); text-decoration: underline; }
+.participants li button.btn-danger-ghost { color: var(--c-danger); }
+.participants li button.btn-danger-ghost:not(:disabled):hover { background: var(--c-danger-tint); }
+
+/* --- Stitch "회원 관리" screen: toolbar card + member table rows --- */
+#roster-search {
+  padding-left: 36px;
+  background: #f1f4f3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%233e4947' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 10px center;
+}
+#roster-search:focus { background-color: #fff; }
+.toolbar {
+  padding: var(--sp-3) var(--sp-4);
+  background: #f1f4f3;
+  border: 1px solid rgb(189 201 198 / 0.6);
+  border-radius: 12px;
+}
+.roster-list {
+  border: 1px solid rgb(189 201 198 / 0.6);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.roster-list li {
+  padding: var(--sp-1) var(--sp-4);
+  border-top: 1px solid rgb(189 201 198 / 0.4);
+  transition: background-color .15s;
+}
+.roster-list li:first-child { border-top: 0; }
+.roster-list li:hover { background: rgb(241 244 243 / 0.6); }
+.roster-list li[data-attending] { background: rgb(204 251 241 / 0.6); }
+.roster-name { color: var(--c-ink); }
+.roster-tools .btn-ghost { color: #005c55; font-weight: 600; }
+.roster-tools .btn-ghost:not(:disabled):hover { text-decoration: underline; background: var(--c-court-tint); }
+.attend-chip { border-radius: 999px; }
+.roster-list li[data-attending] .attend-chip { background: #0f766e; border-color: #0f766e; }
+
+/* --- Club page sections (single page) --- */
+.tab-panel { padding-top: var(--sp-5); }
+.tab-panel > .block:first-of-type { margin-top: 0; }
+.app-header .message:empty { display: none; }
+
+/* --- Stitch refresh (design/stitch-refresh 01-07): court cards, queue, auth, prep, court dialog --- */
+
+/* auth cards (03-admin-login-mobile) */
+.auth-card {
+  max-width: 380px;
+  padding: var(--sp-6) var(--sp-5);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgb(24 28 28 / 0.06);
+}
+.auth-brand { margin: 0 0 var(--sp-5); text-align: center; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; color: var(--c-ink); }
+.auth-brand span { color: var(--c-court); }
+.auth-title { text-align: center; font-size: 1.375rem; margin-bottom: var(--sp-1); }
+.auth-sub { text-align: center; color: var(--c-ink-muted); margin-bottom: var(--sp-5); }
+.auth-card .hint { text-align: center; }
+.auth-card .provider-list { gap: var(--sp-3); }
+.auth-card .provider-list button,
+.auth-card .btn-block { min-height: 48px; border-radius: 12px; font-weight: 600; }
+.auth-foot { padding-top: var(--sp-4); border-top: 1px solid rgb(189 201 198 / 0.5); }
+.auth-foot a { color: var(--c-ink-muted); text-underline-offset: 4px; }
+.auth-foot a:hover { color: var(--c-court-deep); }
+
+/* inputs (04-session-setup) */
+.prep-panel input, .prep-panel select,
+.settings-form input, .settings-form select { background: var(--c-surface); border-radius: var(--radius-sm); }
+
+/* prep (04-session-setup-mobile) */
+.prep-panel { border-radius: 12px; box-shadow: 0 2px 12px rgb(24 28 28 / 0.05); }
+.prep-head { margin-bottom: var(--sp-3); }
+.prep-head .panel-title { margin: 0; }
+.prep-count:not(:empty) {
+  padding: 2px 10px;
+  color: var(--c-court-deep);
+  background: var(--c-court-tint);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.btn-coral { color: #fff; background: #c2410c; border-color: #c2410c; border-radius: 12px; font-weight: 700; box-shadow: 0 3px 10px rgb(194 65 12 / 0.24); }
+.btn-coral:not(:disabled):hover { background: #9a3412; }
+.board-info:empty { display: none; }
+.board-info { margin: 0; }
+
+/* court cards (01-admin-dashboard) */
+.courts { gap: 1.25rem; }
+.court-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: #fff;
+  border: 2px solid rgb(15 118 110 / 0.8);
+  border-radius: 12px;
+  box-shadow: var(--shadow-active);
+  transition: border-color 150ms;
+}
+.court-card:hover { border-color: #0d9488; }
+.court-card[data-empty], .court-card[data-status="retiring"] { border-color: var(--c-border); box-shadow: var(--shadow-card); }
+.court-card[data-status="retiring"] { border-color: rgb(234 88 12 / 0.7); }
+.court-head { margin: 0; }
+.court-head > :first-child { font-size: 1.125rem; font-weight: 600; }
+.court-head .court-status { font-size: 11px; line-height: 14px; font-weight: 600; padding: 2px var(--sp-2); }
+.court {
+  background: linear-gradient(135deg, #115e59, #0f766e);
+  border: 2px solid rgb(255 255 255 / 0.9);
+  box-shadow: none;
+}
+.court-card[data-empty] .court { background: linear-gradient(135deg, #5f8574, #6f948a); }
+.court-name {
+  padding: 4px 10px;
+  color: var(--c-ink);
+  background: #fff;
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  font-weight: 600;
+}
+.court-team-a .court-name { box-shadow: inset 3px 0 0 var(--c-court), 0 1px 2px rgb(0 0 0 / 0.12); }
+.court-team-b .court-name { box-shadow: inset 3px 0 0 var(--c-cork), 0 1px 2px rgb(0 0 0 / 0.12); }
+.court-hit:not(:disabled):hover .court-name { background: var(--c-court-tint); color: var(--c-court-deep); }
+.court-actions { margin: 0; }
+.court-actions .btn-primary { border-radius: var(--radius-sm); }
+
+/* notices (07 coral notice list) */
+.notices {
+  padding: var(--sp-4);
+  background: rgb(255 237 213 / 0.6);
+  border-left: 4px solid var(--c-cork);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+}
+.notices:empty { display: none; }
+.notices li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-weight: 500;
+  color: var(--c-ink);
+  background: rgb(255 255 255 / 0.9);
+  border-left: 0;
+}
+.notices li > span::before {
+  content: '';
+  display: inline-block;
+  width: 8px; height: 8px;
+  margin-right: 10px;
+  vertical-align: middle;
+  border-radius: 999px;
+  background: #f97316;
+}
+
+/* waiting list (02-waiting-list) */
+#participants-block { padding: 0; overflow: hidden; border-radius: 12px; box-shadow: var(--shadow-card); }
+#participants-block .participants { padding: var(--sp-4); }
+.participants {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+}
+.participants li {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: rgb(241 244 243 / 0.7);
+  border: 1px solid rgb(189 201 198 / 0.4);
+  border-radius: var(--radius-sm);
+}
+.participants .participant-name { flex: 1 1 auto; min-width: 0; font-weight: 500; }
+.participants .participant-status { padding: 2px 6px; font-size: 11px; font-weight: 600; border-radius: 4px; background: #e5e9e7; }
+.participants li[data-status="playing"] .participant-status { color: #115e59; background: var(--c-court-tint); }
+.participants li[data-status="resting"] .participant-status { color: #c2410c; background: var(--c-cork-tint); }
+.participants li[data-status="left"] { opacity: 0.6; }
+
+/* court dialog (07 swap dialog / 06 mobile) */
+.stitch-dialog {
+  margin: auto;
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgb(15 23 42 / 0.22);
+}
+.stitch-dialog::backdrop { background: rgb(15 23 42 / 0.45); backdrop-filter: blur(1px); }
+.stitch-dialog .sheet-head { padding: var(--sp-4) var(--sp-4) var(--sp-2) var(--sp-5); color: var(--c-ink); background: transparent; }
+.stitch-dialog .sheet-head h3 { font-size: 1.375rem; font-weight: 600; }
+.stitch-dialog .sheet-close { width: 40px; min-width: 40px; padding: 0; font-size: 1.375rem; color: var(--c-ink-muted); border-radius: var(--radius-sm); }
+.stitch-dialog .sheet-close:not(:disabled):hover { color: var(--c-ink); background: #f1f4f3; }
+.stitch-dialog .sheet-body { padding-left: var(--sp-5); padding-right: var(--sp-5); }
+.stitch-dialog .sheet-players { grid-template-columns: 1fr; }
+.stitch-dialog .sheet-players li {
+  padding: 10px 12px;
+  background: #f1f4f3;
+  border: 1px solid var(--c-border);
+  border-left: 4px solid var(--c-court);
+  border-radius: var(--radius-sm);
+}
+.stitch-dialog .sheet-players li[data-team="b"] { border-left-color: var(--c-cork); }
+@media (max-width: 480px) {
+  .stitch-dialog { margin: auto auto 0; width: 100%; border-radius: 16px 16px 0 0; }
+  .court-card { padding: var(--sp-2); gap: var(--sp-2); border-radius: 10px; }
+  .court-name { padding: 2px 6px; }
+}
+
+/* --- Court name plates (Stitch 01/05): gender dot · name · grade badge, plate fills its box --- */
+.court-team { width: calc(50% - var(--court-margin) - 10px); padding: 0 4px; gap: 6px; }
+.court-team li, .court-team .court-hit { justify-content: stretch; }
+.court-name {
+  display: flex; align-items: center; gap: 6px;
+  width: 100%; min-width: 0;
+  padding: 6px 10px;
+  font-size: 14px; line-height: 20px; font-weight: 600;
+  color: #181c1c; background: #fff;
+  border: 0; border-radius: 8px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  overflow: visible; white-space: nowrap;
+}
+.court-team-a .court-name, .court-team-b .court-name { box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+.court-name-text { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.court-gender { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #bdc9c6; }
+.court-gender[data-gender="male"] { background: #005c55; }
+.court-gender[data-gender="female"] { background: #9c573a; }
+.court-grade {
+  flex: none; padding: 2px 6px; border-radius: 4px;
+  font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.04em;
+  color: #3e4947; background: #e5e9e7;
+}
+.court-grade[data-grade="A"] { color: #115e59; background: #ccfbf1; }
+.court-grade[data-grade="B"] { color: #c2410c; background: #ffedd5; }
+.court-hit:not(:disabled):hover .court-name { background: #f1f4f3; color: #181c1c; }
+@media (max-width: 480px) {
+  .court-name { padding: 4px 6px; gap: 4px; font-size: 13px; }
+  .court-grade { padding: 1px 4px; }
+}
+
+/* Desktop (Stitch 01): wider cards so name plates have room; aspect follows the design (2:1). */
+@media (min-width: 481px) {
+  .courts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+  .court { aspect-ratio: 2 / 1; min-height: 168px; }
+  .court-team { top: 12%; bottom: 12%; }
+}
+
+/* Phone (Stitch 05): portrait court, team A on top and team B below with "A팀/B팀" tags,
+   lines drawn by a background SVG instead of the landscape line layer. */
+@media (max-width: 480px) {
+  .court {
+    aspect-ratio: auto;
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 8px;
+    background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 240' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='white'%3E%3Crect x='8' y='8' width='184' height='224' stroke-opacity='.55' stroke-width='1.5'/%3E%3Cpath d='M20 8V232M180 8V232' stroke-opacity='.35'/%3E%3Cpath d='M8 84H192M8 156H192' stroke-opacity='.45' stroke-width='1.2'/%3E%3Cpath d='M100 8V84M100 156V232' stroke-opacity='.4' stroke-width='1.2'/%3E%3Cpath d='M4 120H196' stroke-opacity='.9' stroke-width='2' stroke-dasharray='5 3'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat,
+      linear-gradient(135deg, #115e59, #0f766e);
+  }
+  .court-card[data-empty] .court { min-height: 120px; }
+  .court-lines { display: none; }
+  .court-team {
+    position: static; width: auto; padding: 0;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .court-team::before {
+    align-self: flex-start; padding: 1px 8px; border-radius: 4px;
+    font-size: 12px; line-height: 16px; font-weight: 700;
+    color: #115e59; background: #ccfbf1;
+  }
+  .court-team-a::before { content: "A팀"; }
+  .court-team-b::before { content: "B팀"; color: #c2410c; background: #ffedd5; }
+  .court-team:empty { display: none; }
+  .court-hit { min-height: 32px; padding: 0; }
+  .court-name { padding: 4px 8px; font-size: 14px; font-weight: 700; }
+  .court-gender { display: none; }
+}
+.court-name { text-align: left; }
+.court-name-text { text-align: left; }
+
+/* ===== Stitch parity pass (design/stitch-refresh 01-07) ===== */
+
+/* 1. Header bleeds exactly to the body padding (16px desktop, 8px phones) — no horizontal scroll. */
+@media (max-width: 480px) {
+  .app-header { margin-left: calc(-1 * var(--sp-2)); margin-right: calc(-1 * var(--sp-2)); padding-left: var(--sp-2); padding-right: var(--sp-2); }
+}
+
+/* 9. Header club pill (01): orange dot + club name on a soft grey pill. */
+.club-pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 4px 12px;
+  font-size: 12px; line-height: 16px; font-weight: 600; color: #3e4947;
+  background: #f1f4f3; border: 1px solid rgb(189 201 198 / 0.5); border-radius: 9999px;
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+}
+.club-pill[hidden] { display: none; }
+.club-pill-dot { flex: none; width: 8px; height: 8px; border-radius: 9999px; background: #f97316; }
+@media (min-width: 640px) {
+  .club-pill { position: relative; margin-left: 17px; }
+  .club-pill::before { content: ''; position: absolute; left: -17px; top: 50%; width: 1px; height: 20px; margin-top: -10px; background: #bdc9c6; }
+}
+@media (max-width: 639px) {
+  /* 04/05: on phones the pill sits at the right edge, teal. */
+  .club-pill { color: #115e59; background: #ccfbf1; border-color: transparent; font-size: 13px; padding: 6px 12px; }
+  .club-pill-dot { display: none; }
+  .app-header > div > div { flex: 1 1 auto; justify-content: space-between; min-width: 0; }
+}
+
+/* 2. Gender dots (01): male = primary #005c55, female = tertiary-container #f43f5e. */
+.court-gender[data-gender="male"] { background: #005c55; }
+.court-gender[data-gender="female"] { background: #f43f5e; }
+
+/* 3. Court head (01): title + status badge left; compact outlined [경기 종료] [조작] right. */
+.court-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.court-head > .court-title { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; }
+.court-head .court-actions { display: flex; flex: none; gap: 6px; margin: 0; }
+.court-head .court-actions button,
+.court-head .court-actions > :first-child {
+  flex: none; min-height: 0; height: auto; padding: 6px 12px;
+  font-size: 12px; line-height: 16px; font-weight: 600;
+  color: #181c1c; background: #fff; border: 1px solid #bdc9c6; border-radius: 8px; box-shadow: none;
+}
+.court-head .court-actions > :first-child:not(:disabled):hover { color: #93000a; background: #ffdad6; border-color: #ba1a1a; }
+.court-head .court-actions .court-more:not(:disabled):hover { background: #f1f4f3; }
+@media (max-width: 480px) {
+  /* 05: phone cards keep the head to title + badge; the buttons go full width under the court. */
+  .court-head { display: contents; }
+  .court-head > .court-title { justify-content: space-between; font-size: 1rem; }
+  .court-head .court-actions { order: 3; width: 100%; }
+  .court-head .court-actions > :first-child { flex: 1 1 auto; }
+  .court-head .court-actions button { padding: 8px 6px; font-size: 13px; }
+}
+
+/* 4. Login providers (03): Kakao yellow, Google white with border; brand marks. */
+.provider-list button[data-provider] { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.provider-icon { flex: none; width: 20px; height: 20px; }
+.auth-card .provider-list button[data-provider="kakao"] { color: #191919; background: #fee500; border: 1px solid #fee500; }
+.auth-card .provider-list button[data-provider="kakao"]:not(:disabled):hover { filter: brightness(0.95); background: #fee500; }
+.auth-card .provider-list button[data-provider="google"] { color: #181c1c; background: #fff; border: 1px solid #bdc9c6; }
+.auth-card .provider-list button[data-provider="google"]:not(:disabled):hover { background: #f7faf8; }
+.auth-card .provider-list button[data-provider] { font-size: 16px; line-height: 24px; font-weight: 600; border-radius: 12px; }
+
+/* 5. Roster rows (02): bold name + muted meta; attendance / 수정 / 삭제 as small bordered buttons. */
+.roster-name { display: flex; align-items: baseline; gap: 16px; min-width: 0; }
+.roster-player { flex: none; font-size: 1rem; font-weight: 600; color: #181c1c; }
+.roster-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; font-weight: 400; color: #3e4947; }
+.roster-list label.attend { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.roster-list label.attend .roster-name { order: -1; flex: 1 1 auto; }
+.roster-list label.attend input[type="checkbox"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.roster-list .attend-chip,
+.roster-tools .btn-ghost {
+  flex: none; display: inline-flex; align-items: center; min-height: 0; height: auto;
+  padding: 6px 12px; font-size: 12px; line-height: 16px; font-weight: 600;
+  border-radius: 8px; text-decoration: none;
+}
+.roster-list .attend-chip { cursor: pointer; color: #3e4947; background: #e5e9e7; border: 1px solid #bdc9c6; }
+.roster-list li[data-attending] .attend-chip { color: #115e59; background: #ccfbf1; border-color: rgb(0 92 85 / 0.2); }
+.roster-list label.attend input:focus-visible + .attend-chip { outline: 2px solid #005c55; outline-offset: 1px; }
+.roster-tools { gap: 8px; }
+.roster-tools .btn-ghost { color: #181c1c; background: #fff; border: 1px solid #bdc9c6; }
+.roster-tools .btn-ghost:not(:disabled):hover { background: #f1f4f3; text-decoration: none; }
+.roster-tools .btn-ghost:last-child:not(:disabled) { color: #ba1a1a; }
+.roster-tools .btn-ghost:last-child:not(:disabled):hover { background: #ffdad6; border-color: #ba1a1a; }
+.roster-list li { padding-top: 14px; padding-bottom: 14px; }
+.roster-list li[data-attending] { background: transparent; }
+@media (max-width: 480px) {
+  .roster-name { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .roster-list .attend-chip, .roster-tools .btn-ghost { padding: 8px 10px; font-size: 13px; }
+}
+
+/* 6. 모임 시작 (02/04): orange→red→rose gradient, ▶ mark, inline with the fields on wide screens. */
+.btn-start {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; color: #fff; font-size: 14px; font-weight: 600;
+  background: linear-gradient(90deg, #c2410c, #dc2626, #e11d48); border: 0; border-radius: 8px;
+  box-shadow: 0 4px 14px rgb(234 88 12 / 0.28);
+}
+.btn-start::before { content: ''; width: 0; height: 0; border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent currentColor; }
+.btn-start:not(:disabled):hover { background: linear-gradient(90deg, #9a3412, #dc2626, #be123c); }
+.prep-panel .form-grid { align-items: end; }
+.prep-actions { margin: 0; }
+.prep-actions .btn-start { width: 100%; }
+@media (min-width: 481px) {
+  .prep-panel .form-grid { grid-template-columns: 1fr 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  .prep-actions { grid-column: 1 / -1; }
+  .btn-start { font-size: 16px; font-weight: 700; }
+}
+
+/* 7. Notices box (01): coral panel with heading; the list itself is plain. */
+.notices-box {
+  margin-top: var(--sp-3); padding: var(--sp-4);
+  background: rgb(255 237 213 / 0.6); border-left: 4px solid #ea580c; border-radius: 12px;
+  box-shadow: 0 2px 8px rgb(17 24 39 / 0.06);
+}
+.notices-box[hidden] { display: none; }
+.notices-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.notices-icon { width: 20px; height: 20px; color: #ea580c; flex: none; }
+.notices-title { margin: 0; font-size: 1.125rem; line-height: 1.5rem; font-weight: 600; color: #7c2d12; }
+.notices-box .notices { margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; gap: 8px; }
+.notices-box .notices li { padding: 10px 14px; border-radius: 8px; background: rgb(255 255 255 / 0.9); }
+
+/* 8. Queue items (01): order circle · gender dot · name · grade badge. */
+.participants li { align-items: center; gap: 8px; }
+.participant-order {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 9999px;
+  font-size: 12px; font-weight: 600; color: #3e4947; background: #ebefed; font-variant-numeric: tabular-nums;
+}
+.participant-order:empty { display: none; }
+.participants .participant-name { flex: 0 1 auto; }
+.participants .court-grade { margin-right: auto; }
+.participants .court-grade[hidden] { display: none; }
+.participants .court-grade[hidden] + .participant-status { margin-left: auto; }
+.participants .court-gender { width: 10px; height: 10px; }
+
+/* Teal focus ring on selects/inputs instead of the forms-plugin blue. */
+body select:focus, body input:focus { --tw-ring-color: #0f766e; border-color: #0f766e; }
+
+/* Queue cards: the current state is the loudest thing on the card; actions stay compact. */
+.participants .participant-status {
+  padding: 5px 12px; font-size: 15px; font-weight: 800; border-radius: 9999px; line-height: 1.2;
+  color: #3e4947; background: #e5e9e7;
+}
+.participants li[data-status="waiting"] .participant-status { color: #fff; background: #0f766e; }
+.participants li[data-status="playing"] .participant-status { color: #115e59; background: #ccfbf1; }
+.participants li[data-status="resting"] .participant-status { color: #fff; background: #ea580c; }
+.participants li[data-status="left"] .participant-status { color: #fff; background: #6b7280; }
+.participants li button {
+  min-height: 22px; padding: 0 6px; font-size: 11px; font-weight: 500; opacity: 0.85;
+  color: #3e4947; border: 1px solid #bdc9c6; border-radius: 6px; background: #fff;
+}
+.participants li button.btn-danger-ghost { color: var(--c-danger); border-color: rgb(186 26 26 / 0.3); }
+.participants li { gap: 10px; }
+.participants .participant-status { margin-right: 4px; }
+/* Narrow windows: card padding and gaps shrink with the viewport so badge + actions stay on one line. */
+#participants-block .participants { padding: clamp(8px, 1.6vw, 16px); gap: clamp(6px, 1vw, 10px); }
+.participants li { padding: clamp(6px, 1vw, 10px) clamp(8px, 1.2vw, 12px); gap: clamp(4px, 0.8vw, 10px); flex-wrap: nowrap; }
+.participants .participant-status { margin-right: clamp(0px, 0.4vw, 4px); }
+/* Name is never truncated: tighten badge/actions first, then wrap them under name + grade. */
+.participants li { flex-wrap: wrap; row-gap: 6px; column-gap: clamp(3px, 0.6vw, 8px); }
+.participants .participant-name { flex: 0 0 auto; overflow: visible; text-overflow: clip; }
+.participants .participant-status { padding: 4px 8px; margin-right: 0; }
+.participants li button { padding: 0 5px; margin-left: -2px; }
+.participants .participant-tail { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; flex: none; }
+.participants .participant-tail button { margin-left: 0; }
+.participants .participant-tail button { min-width: 0; width: auto; padding: 0 3px; letter-spacing: -0.02em; }
+.participants .participant-tail button { font-size: 13px; }
+/* Change highlight: teal glow ring that fades out over 1s. */
+@keyframes flash-change {
+  from { box-shadow: 0 0 0 3px rgb(20 184 166 / 0.9), 0 0 14px 4px rgb(20 184 166 / 0.55); }
+  to { box-shadow: 0 0 0 3px rgb(20 184 166 / 0), 0 0 14px 4px rgb(20 184 166 / 0); }
+}
+/* A fading glow has no movement, so it stays on even with reduced motion (that rule above uses !important). */
+.flash-change { animation: flash-change 1s ease-out !important; }
+/* Courts and new notices: the same glow, blinking 5 times. */
+.flash-blink { animation: flash-change 0.5s ease-out 5 !important; }
+/* Same rhythm as the court it announces (in step), in deep orange. */
+@keyframes flash-notice {
+  from { outline: 3px solid rgb(194 65 12 / 1); box-shadow: 0 0 16px 6px rgb(194 65 12 / 0.5); }
+  to { outline: 3px solid rgb(194 65 12 / 0); box-shadow: 0 0 16px 6px rgb(194 65 12 / 0); }
+}
+.notices-box .notices li.flash-notice { animation: flash-notice 0.5s ease-out 5 !important; outline-offset: 2px; }
+/* Court glow drawn as an outline so nothing inside the card can cover it. */
+@keyframes flash-court {
+  from { outline: 3px solid rgb(20 184 166 / 1); box-shadow: 0 0 16px 6px rgb(20 184 166 / 0.6); }
+  to { outline: 3px solid rgb(20 184 166 / 0); box-shadow: 0 0 16px 6px rgb(20 184 166 / 0); }
+}
+.court-card.flash-blink { animation: flash-court 0.5s ease-out 5 !important; outline-offset: 2px; }
+
+/* Grade badge visibility toggle (#grade-toggle). */
+body.hide-grades .court-grade { display: none !important; }
