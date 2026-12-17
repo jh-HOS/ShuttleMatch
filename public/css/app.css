@@ -575,54 +575,14 @@ input[type="radio"] { width: 20px; height: 20px; margin: 0; accent-color: var(--
 
 /* --- layout modes (PRD 4.4.1; mode chosen by layout.js) --- */
 
-/* <= 4 courts: board stays fixed at the top, only the roster below scrolls. */
-body[data-layout="fixed-top"] .board-area {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  max-height: 70dvh; /* small screens: never cover the whole roster */
-  overflow-y: auto;
-  padding-top: var(--sp-2);
-  border-bottom: 2px solid var(--c-court-deep);
-}
-
-/* >= 5 courts: fixed 50:50 split, each half scrolls on its own. No drag handle.
-   Thick court-green divider between the halves. */
-/* The document itself never scrolls in split mode: lock html too, otherwise mobile browsers
-   (iOS Safari especially) pan the page instead of the roster half and it appears stuck. */
-html:has(body[data-layout="split"]) { height: 100%; overflow: hidden; overscroll-behavior: none; }
-body[data-layout="split"] {
-  height: 100vh;
-  height: 100dvh;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-body[data-layout="split"] #view-club {
-  flex: 1;
-  min-height: 0;
-  margin-top: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-}
-body[data-layout="split"] .board-area,
-body[data-layout="split"] .roster-area {
-  overflow-y: auto;
-  min-height: 0;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-}
-body[data-layout="split"] .board-area { border-bottom: 6px solid var(--c-court-deep); }
-body[data-layout="split"] .roster-area .block:first-child,
-body[data-layout="split"] .roster-area > :first-child:not([hidden]) { margin-top: var(--sp-2); }
+/* Layout modes (body[data-layout], set by app.js) no longer pin or split the screen: the club
+   view is split into tabs (js/tabs.js), so each tab simply scrolls with the page. */
 
 @media (max-width: 480px) {
   body { padding-left: var(--sp-2); padding-right: var(--sp-2); }
   /* 2 columns so 4 courts fit in 2 rows and leave room for the roster (PRD 4.4.1).
      Overrides the --court-width auto-fill from courtCssVars, so COURT_WIDTH_PX needs no change. */
   .courts { gap: var(--sp-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  body[data-layout="fixed-top"] .board-area { max-height: 55dvh; }
   .court-card { padding: var(--sp-1); border-radius: var(--radius-sm); }
   .court { --court-margin: 3px; --line: 1.5px; }
   .court-name { padding: 0 6px; }
@@ -874,7 +834,7 @@ input:focus-visible, select:focus-visible { outline: 2px solid var(--c-court); o
 }
 .participants {
   display: block;
-  counter-reset: queue;
+ 
 }
 .participants:empty::before { display: block; padding: var(--sp-4) 20px; }
 .participants li {
@@ -891,17 +851,6 @@ input:focus-visible, select:focus-visible { outline: 2px solid var(--c-court); o
 }
 .participants li:first-child { border-top: 0; }
 .participants li:hover { background: rgb(241 244 243 / 0.6); }
-.participants li::before {
-  counter-increment: queue;
-  content: counter(queue);
-  flex: none;
-  display: inline-grid; place-items: center;
-  width: 24px; height: 24px;
-  font-size: 0.75rem; font-weight: 600;
-  color: #115e59; background: var(--c-court-tint);
-  border-radius: 999px;
-  font-variant-numeric: tabular-nums;
-}
 .participant-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-ink); }
 .participants .participant-status {
   flex: none;
@@ -953,3 +902,184 @@ input:focus-visible, select:focus-visible { outline: 2px solid var(--c-court); o
 .roster-tools .btn-ghost:not(:disabled):hover { text-decoration: underline; background: var(--c-court-tint); }
 .attend-chip { border-radius: 999px; }
 .roster-list li[data-attending] .attend-chip { background: #0f766e; border-color: #0f766e; }
+
+/* --- Stitch top navigation tabs --- */
+.tab-link {
+  min-height: 40px;
+  padding: 0 var(--sp-2);
+  font-size: 0.875rem; font-weight: 600;
+  color: var(--c-ink-muted);
+  background: transparent;
+  border: 0; border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+.tab-link:not(:disabled):hover { color: var(--c-ink); background: #f1f4f3; }
+.tab-link[aria-selected="true"] { color: #005c55; font-weight: 700; border-bottom-color: #005c55; }
+.link-button {
+  min-height: auto; padding: 0;
+  font: inherit; font-weight: 700; color: #005c55;
+  background: none; border: 0; text-decoration: underline; text-underline-offset: 2px;
+}
+.tab-panel { padding-top: var(--sp-5); }
+.tab-panel > .block:first-of-type { margin-top: 0; }
+.app-header .message:empty { display: none; }
+
+/* --- Stitch refresh (design/stitch-refresh 01-07): court cards, queue, auth, prep, court dialog --- */
+
+/* auth cards (03-admin-login-mobile) */
+.auth-card {
+  max-width: 380px;
+  padding: var(--sp-6) var(--sp-5);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgb(24 28 28 / 0.06);
+}
+.auth-brand { margin: 0 0 var(--sp-5); text-align: center; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; color: var(--c-ink); }
+.auth-brand span { color: var(--c-court); }
+.auth-title { text-align: center; font-size: 1.375rem; margin-bottom: var(--sp-1); }
+.auth-sub { text-align: center; color: var(--c-ink-muted); margin-bottom: var(--sp-5); }
+.auth-card .hint { text-align: center; }
+.auth-card .provider-list { gap: var(--sp-3); }
+.auth-card .provider-list button,
+.auth-card .btn-block { min-height: 48px; border-radius: 12px; font-weight: 600; }
+.auth-foot { padding-top: var(--sp-4); border-top: 1px solid rgb(189 201 198 / 0.5); }
+.auth-foot a { color: var(--c-ink-muted); text-underline-offset: 4px; }
+.auth-foot a:hover { color: var(--c-court-deep); }
+
+/* inputs (04-session-setup) */
+.prep-panel input, .prep-panel select,
+.settings-form input, .settings-form select { background: var(--c-surface); border-radius: var(--radius-sm); }
+
+/* prep (04-session-setup-mobile) */
+.prep-panel { border-radius: 12px; box-shadow: 0 2px 12px rgb(24 28 28 / 0.05); }
+.prep-head { margin-bottom: var(--sp-3); }
+.prep-head .panel-title { margin: 0; }
+.prep-count:not(:empty) {
+  padding: 2px 10px;
+  color: var(--c-court-deep);
+  background: var(--c-court-tint);
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.btn-coral { color: #fff; background: #c2410c; border-color: #c2410c; border-radius: 12px; font-weight: 700; box-shadow: 0 3px 10px rgb(194 65 12 / 0.24); }
+.btn-coral:not(:disabled):hover { background: #9a3412; }
+.board-info:empty { display: none; }
+.board-info { margin: 0; }
+
+/* court cards (01-admin-dashboard) */
+.courts { gap: 1.25rem; }
+.court-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: #fff;
+  border: 2px solid rgb(15 118 110 / 0.8);
+  border-radius: 12px;
+  box-shadow: var(--shadow-active);
+  transition: border-color 150ms;
+}
+.court-card:hover { border-color: #0d9488; }
+.court-card[data-empty], .court-card[data-status="retiring"] { border-color: var(--c-border); box-shadow: var(--shadow-card); }
+.court-card[data-status="retiring"] { border-color: rgb(234 88 12 / 0.7); }
+.court-head { margin: 0; }
+.court-head > :first-child { font-size: 1.125rem; font-weight: 600; }
+.court-head .court-status { font-size: 11px; line-height: 14px; font-weight: 600; padding: 2px var(--sp-2); }
+.court {
+  background: linear-gradient(135deg, #115e59, #0f766e);
+  border: 2px solid rgb(255 255 255 / 0.9);
+  box-shadow: none;
+}
+.court-card[data-empty] .court { background: linear-gradient(135deg, #5f8574, #6f948a); }
+.court-name {
+  padding: 4px 10px;
+  color: var(--c-ink);
+  background: #fff;
+  border: 0;
+  border-radius: var(--radius-sm);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  font-weight: 600;
+}
+.court-team-a .court-name { box-shadow: inset 3px 0 0 var(--c-court), 0 1px 2px rgb(0 0 0 / 0.12); }
+.court-team-b .court-name { box-shadow: inset 3px 0 0 var(--c-cork), 0 1px 2px rgb(0 0 0 / 0.12); }
+.court-hit:not(:disabled):hover .court-name { background: var(--c-court-tint); color: var(--c-court-deep); }
+.court-actions { margin: 0; }
+.court-actions .btn-primary { border-radius: var(--radius-sm); }
+
+/* notices (07 coral notice list) */
+.notices {
+  padding: var(--sp-4);
+  background: rgb(255 237 213 / 0.6);
+  border-left: 4px solid var(--c-cork);
+  border-radius: 12px;
+  box-shadow: var(--shadow-card);
+}
+.notices:empty { display: none; }
+.notices li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-weight: 500;
+  color: var(--c-ink);
+  background: rgb(255 255 255 / 0.9);
+  border-left: 0;
+}
+.notices li > span::before {
+  content: '';
+  display: inline-block;
+  width: 8px; height: 8px;
+  margin-right: 10px;
+  vertical-align: middle;
+  border-radius: 999px;
+  background: #f97316;
+}
+
+/* waiting list (02-waiting-list) */
+#participants-block { padding: 0; overflow: hidden; border-radius: 12px; box-shadow: var(--shadow-card); }
+#participants-block .participants { padding: var(--sp-4); }
+.participants {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+}
+.participants li {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  background: rgb(241 244 243 / 0.7);
+  border: 1px solid rgb(189 201 198 / 0.4);
+  border-radius: var(--radius-sm);
+}
+.participants .participant-name { flex: 1 1 auto; min-width: 0; font-weight: 500; }
+.participants .participant-status { padding: 2px 6px; font-size: 11px; font-weight: 600; border-radius: 4px; background: #e5e9e7; }
+.participants li[data-status="playing"] .participant-status { color: #115e59; background: var(--c-court-tint); }
+.participants li[data-status="resting"] .participant-status { color: #c2410c; background: var(--c-cork-tint); }
+.participants li[data-status="left"] { opacity: 0.6; }
+
+/* court dialog (07 swap dialog / 06 mobile) */
+.stitch-dialog {
+  margin: auto;
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgb(15 23 42 / 0.22);
+}
+.stitch-dialog::backdrop { background: rgb(15 23 42 / 0.45); backdrop-filter: blur(1px); }
+.stitch-dialog .sheet-head { padding: var(--sp-4) var(--sp-4) var(--sp-2) var(--sp-5); color: var(--c-ink); background: transparent; }
+.stitch-dialog .sheet-head h3 { font-size: 1.375rem; font-weight: 600; }
+.stitch-dialog .sheet-close { width: 40px; min-width: 40px; padding: 0; font-size: 1.375rem; color: var(--c-ink-muted); border-radius: var(--radius-sm); }
+.stitch-dialog .sheet-close:not(:disabled):hover { color: var(--c-ink); background: #f1f4f3; }
+.stitch-dialog .sheet-body { padding-left: var(--sp-5); padding-right: var(--sp-5); }
+.stitch-dialog .sheet-players { grid-template-columns: 1fr; }
+.stitch-dialog .sheet-players li {
+  padding: 10px 12px;
+  background: #f1f4f3;
+  border: 1px solid var(--c-border);
+  border-left: 4px solid var(--c-court);
+  border-radius: var(--radius-sm);
+}
+.stitch-dialog .sheet-players li[data-team="b"] { border-left-color: var(--c-cork); }
+@media (max-width: 480px) {
+  .stitch-dialog { margin: auto auto 0; width: 100%; border-radius: 16px 16px 0 0; }
+  .court-card { padding: var(--sp-2); gap: var(--sp-2); border-radius: 10px; }
+  .court-name { padding: 2px 6px; }
+}

@@ -4,18 +4,65 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MintonMatch</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="css/app.css">
   <script>
     // Filled in by the deploy step. Both values are PUBLISHABLE (safe to ship to browsers):
     // the project URL and the publishable key. Never put the service role key here.
     window.__MM_CONFIG__ = { supabaseUrl: 'https://fiucgejikgwzlszvtmue.supabase.co', publishableKey: 'sb_publishable_X8ghpPK8rK2xRd-4hOZDbw_dyGi7cUf' };
   </script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    // Stitch "선셋 코랄 & 딥 틸" tokens. Preflight off so app.css keeps owning base element styles.
+    tailwind.config = {
+      corePlugins: { preflight: false },
+      theme: { extend: {
+        colors: {
+          primary: '#005c55', 'primary-container': '#0f766e', 'primary-fixed': '#ccfbf1',
+          'on-primary': '#ffffff', 'on-primary-fixed-variant': '#115e59',
+          secondary: '#ea580c', 'secondary-container': '#f97316', 'secondary-fixed': '#ffedd5',
+          'on-secondary': '#ffffff', 'on-secondary-fixed-variant': '#c2410c',
+          surface: '#f7faf8', 'surface-container-lowest': '#ffffff', 'surface-container-low': '#f1f4f3',
+          'surface-container': '#ebefed', 'surface-container-high': '#e5e9e7',
+          'on-surface': '#181c1c', 'on-surface-variant': '#3e4947', 'on-secondary-fixed': '#7c2d12',
+          'surface-container-highest': '#e0e3e1', 'tertiary-container': '#f43f5e', 'charcoal-ink': '#0f172a',
+          'on-error-container': '#410002',
+          outline: '#6e7977', 'outline-variant': '#bdc9c6', error: '#ba1a1a', 'error-container': '#ffdad6',
+        },
+        spacing: { 'space-xs': '0.25rem', 'space-sm': '0.5rem', 'space-md': '1rem', 'space-lg': '1.5rem', 'space-xl': '2rem', gutter: '1.25rem' },
+        fontSize: {
+          'headline-md': ['22px', { lineHeight: '28px', fontWeight: '600' }],
+          'headline-sm': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+          'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+          'headline-lg': ['26px', { lineHeight: '32px', fontWeight: '700' }],
+          'label-md': ['12px', { lineHeight: '16px', fontWeight: '600' }],
+          'label-sm': ['11px', { lineHeight: '14px', fontWeight: '600' }],
+          'body-md': ['14px', { lineHeight: '20px' }],
+        },
+      } },
+    };
+  </script>
   <script src="vendor/supabase.js"></script>
   <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/tabs.js"></script>
 </head>
 <body>
-  <header class="app-header">
-    <h1 class="brand">Minton<span>Match</span></h1>
+  <header class="app-header sticky top-0 z-30 bg-surface-container-lowest/95 backdrop-blur-md border-b border-outline-variant/60 shadow-sm">
+    <div class="flex flex-wrap justify-between items-center gap-3 w-full">
+      <div class="flex items-center gap-4">
+        <h1 class="brand">Minton<span>Match</span></h1>
+        <div id="club-chip" class="hidden sm:flex items-center gap-2 bg-surface-container-low px-3 py-1 rounded-full border border-outline-variant/50" hidden>
+          <span class="w-2 h-2 rounded-full bg-secondary-container animate-pulse"></span>
+          <span id="club-chip-name" class="text-label-md text-on-surface-variant"></span>
+        </div>
+      </div>
+      <nav id="club-tabs" class="flex items-center gap-2 md:gap-6" role="tablist" aria-label="화면" hidden>
+        <button type="button" role="tab" class="tab-link" data-tab="courts" aria-controls="tab-courts">코트 현황</button>
+        <button type="button" role="tab" class="tab-link" data-tab="queue" aria-controls="tab-queue">대기 명단</button>
+        <button type="button" role="tab" class="tab-link" data-tab="members" aria-controls="tab-members">회원 관리</button>
+      </nav>
+    </div>
     <p id="message" class="message" role="alert"></p>
   </header>
 
@@ -24,17 +71,20 @@
   </section>
 
   <section id="view-login" class="view view-center" hidden>
-    <div class="panel panel-narrow">
-      <h2 class="panel-title">관리자 로그인</h2>
+    <div class="panel panel-narrow auth-card">
+      <p class="auth-brand" aria-hidden="true">Minton<span>Match</span></p>
+      <h2 class="panel-title auth-title">관리자 로그인</h2>
+      <p class="auth-sub">소셜 계정으로 로그인하세요</p>
       <p id="login-hint" class="hint"></p>
       <div data-providers="sign-in" class="provider-list"></div>
-      <p class="fine-print"><a href="privacy.html">개인정보처리방침</a></p>
+      <p class="fine-print auth-foot"><a href="privacy.html">개인정보처리방침</a></p>
     </div>
   </section>
 
   <section id="view-first-login" class="view view-center" hidden>
-    <div class="panel panel-narrow">
-      <h2 class="panel-title">클럽 만들기</h2>
+    <div class="panel panel-narrow auth-card">
+      <p class="auth-brand" aria-hidden="true">Minton<span>Match</span></p>
+      <h2 class="panel-title auth-title">클럽 만들기</h2>
       <p class="hint">기존 클럽이 있으면 원래 쓰던 방식으로 로그인한 뒤 설정에서 이 로그인 수단을 연결하세요.</p>
       <form id="club-form" class="stack">
         <div class="field">
@@ -48,13 +98,17 @@
   </section>
 
   <section id="view-club" class="view" hidden>
-    <div id="board" class="board-area">
-      <div class="board-head">
-        <h2 id="club-name-title"></h2>
-        <p id="board-info" class="board-info"></p>
+    <div id="tab-courts" class="tab-panel" role="tabpanel" data-tab-panel="courts">
+    <div id="board" class="board-area flex flex-col gap-space-lg">
+      <div class="board-head flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3"><h2 id="club-name-title" class="text-headline-md text-on-surface"></h2><span class="bg-primary-fixed text-on-primary-fixed-variant text-label-md px-2.5 py-0.5 rounded-full">실시간 코트 현황</span></div>
+        <p id="board-info" class="board-info bg-surface-container-low border border-outline-variant/50 rounded-full px-3 py-1 text-label-md text-on-surface-variant tabular-nums"></p>
       </div>
       <form id="prep-form" class="panel prep-panel" hidden>
-        <h3 class="panel-title">모임 준비</h3>
+        <div class="prep-head flex items-center justify-between gap-2">
+          <h3 class="panel-title">모임 준비</h3>
+          <output id="prep-count" class="prep-count"></output>
+        </div>
         <div class="form-grid">
           <div class="field">
             <label for="prep-courts">코트 수 (1~8)</label>
@@ -65,22 +119,20 @@
             <select id="prep-mode"></select>
           </div>
         </div>
-        <p class="hint">아래 선수 명단에서 오늘 참가할 선수를 고르세요.</p>
+        <p class="hint"><button type="button" class="link-button" data-tab-go="members">회원 관리</button> 탭에서 오늘 참가할 선수를 고르세요.</p>
         <div class="actions">
-          <button type="submit" class="btn-primary" data-mutation>모임 시작</button>
-          <output id="prep-count" class="prep-count"></output>
+          <button type="submit" class="btn-primary btn-block btn-coral" data-mutation>모임 시작</button>
         </div>
       </form>
       <div id="courts" class="courts"></div>
       <ul id="notices" class="notices" aria-live="polite"></ul>
     </div>
-    <div class="roster-area">
-    <div id="merge-entry" class="callout" hidden>
-      <button type="button" id="merge-start" class="btn-primary">두 클럽 합치기</button>
     </div>
 
+    <div id="tab-queue" class="tab-panel" role="tabpanel" data-tab-panel="queue" hidden>
+      <div class="flex flex-wrap items-center gap-3 mb-4"><h2 class="text-headline-md text-on-surface" style="margin:0">대기 명단</h2><span class="bg-primary-fixed text-on-primary-fixed-variant text-label-md px-2.5 py-0.5 rounded-full">참가자 상태와 순서</span></div>
     <div id="participants-block" class="block">
-      <h3 class="block-title">참가자</h3>
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-outline-variant/40"><h3 class="block-title" style="margin:0;padding:0;border:0">전체 대기 순서</h3><span class="text-label-md text-on-surface-variant">휴식 · 귀가 · 복귀</span></div>
       <ul id="participant-list" class="participants"></ul>
     </div>
 
@@ -101,6 +153,13 @@
         <button type="button" id="session-close" class="btn-danger-ghost" data-mutation>모임 마감</button>
       </div>
     </details>
+    </div>
+
+    <div id="tab-members" class="tab-panel roster-area" role="tabpanel" data-tab-panel="members" hidden>
+      <div class="flex flex-wrap items-center gap-3 mb-4"><h2 class="text-headline-md text-on-surface" style="margin:0">회원 관리</h2></div>
+    <div id="merge-entry" class="callout" hidden>
+      <button type="button" id="merge-start" class="btn-primary">두 클럽 합치기</button>
+    </div>
 
     <div class="block">
       <h3 class="block-title">선수 명단</h3>
@@ -170,6 +229,7 @@
       <ul id="roster-list" class="roster-list"></ul>
     </div>
 
+
     <div class="block block-settings">
       <h3 class="block-title">설정</h3>
       <p class="sub-title">다른 로그인 수단 연결</p>
@@ -194,8 +254,8 @@
   </section>
 
   <section id="view-merge-login" class="view view-center" hidden>
-    <div class="panel panel-narrow">
-      <h2 class="panel-title">두 클럽 합치기 · 1단계</h2>
+    <div class="panel panel-narrow auth-card">
+      <h2 class="panel-title auth-title">두 클럽 합치기 · 1단계</h2>
       <p class="hint">합칠 다른 계정으로 로그인하세요. 합치기 코드는 10분 동안 유효합니다.</p>
       <div data-providers="merge-sign-in" class="provider-list"></div>
       <button type="button" class="btn-ghost btn-block" data-merge-cancel>합치기 취소</button>
@@ -203,8 +263,8 @@
   </section>
 
   <section id="view-merge-preview" class="view view-center" hidden>
-    <div class="panel panel-narrow">
-      <h2 class="panel-title">두 클럽 합치기 · 2단계</h2>
+    <div class="panel panel-narrow auth-card">
+      <h2 class="panel-title auth-title">두 클럽 합치기 · 2단계</h2>
       <p class="hint">남길 클럽을 고르세요. 다른 클럽과 그 선수·모임은 삭제됩니다.</p>
       <div id="merge-clubs" class="choice-list" role="radiogroup" aria-label="남길 클럽"></div>
       <form id="discard-form" class="stack">
@@ -219,16 +279,16 @@
   </section>
 
   <section id="view-relink" class="view view-center" hidden>
-    <div class="panel panel-narrow">
+    <div class="panel panel-narrow auth-card">
       <p id="relink-text" class="hint"></p>
       <div data-providers="relink" class="provider-list"></div>
     </div>
   </section>
 
-  <dialog id="court-dialog" class="sheet" aria-labelledby="court-dialog-title">
+  <dialog id="court-dialog" class="sheet stitch-dialog" aria-labelledby="court-dialog-title">
     <form method="dialog" class="sheet-head">
       <h3 id="court-dialog-title"></h3>
-      <button type="submit" class="btn-ghost" aria-label="닫기">닫기</button>
+      <button type="submit" class="btn-ghost sheet-close" aria-label="닫기">×</button>
     </form>
     <div id="court-dialog-body" class="sheet-body"></div>
   </dialog>
