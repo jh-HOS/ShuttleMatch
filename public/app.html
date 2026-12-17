@@ -6,7 +6,7 @@
   <title>MintonMatch</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
-  <link rel="stylesheet" href="css/app.css?v=20261217l">
+  <link rel="stylesheet" href="css/app.css?v=20261217m">
   <script>
     // Filled in by the deploy step. Both values are PUBLISHABLE (safe to ship to browsers):
     // the project URL and the publishable key. Never put the service role key here.
@@ -44,7 +44,7 @@
     };
   </script>
   <script src="vendor/supabase.js"></script>
-  <script type="module" src="js/app.js?v=20261217l"></script>
+  <script type="module" src="js/app.js?v=20261217m"></script>
 </head>
 <body>
   <header class="app-header sticky top-0 z-30 bg-surface-container-lowest/95 backdrop-blur-md border-b border-outline-variant/60 shadow-sm">
@@ -93,7 +93,7 @@
     <div id="board" class="board-area flex flex-col gap-space-lg">
       <div class="board-head flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3"><h2 id="club-name-title" class="text-headline-md text-on-surface"></h2><span id="board-live-pill" class="bg-primary-fixed text-on-primary-fixed-variant text-label-md px-2.5 py-0.5 rounded-full" hidden>실시간 코트 현황</span></div>
-        <p id="board-info" class="board-info bg-surface-container-low border border-outline-variant/50 rounded-full px-3 py-1 text-label-md text-on-surface-variant tabular-nums"></p>
+        <div class="flex items-center gap-2"><button type="button" id="grade-toggle" class="btn-secondary" aria-pressed="true">급수 숨기기</button><p id="board-info" class="board-info bg-surface-container-low border border-outline-variant/50 rounded-full px-3 py-1 text-label-md text-on-surface-variant tabular-nums"></p></div>
       </div>
       <form id="prep-form" class="panel prep-panel" hidden>
         <div class="prep-head flex items-center justify-between gap-2">

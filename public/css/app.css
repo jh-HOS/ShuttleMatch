@@ -1328,3 +1328,6 @@ body select:focus, body input:focus { --tw-ring-color: #0f766e; border-color: #0
   to { outline: 3px solid rgb(20 184 166 / 0); box-shadow: 0 0 16px 6px rgb(20 184 166 / 0); }
 }
 .court-card.flash-blink { animation: flash-court 0.5s ease-out 5 !important; outline-offset: 2px; }
+
+/* Grade badge visibility toggle (#grade-toggle). */
+body.hide-grades .court-grade { display: none !important; }

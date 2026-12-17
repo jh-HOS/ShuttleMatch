@@ -1147,3 +1147,23 @@ async function main() {
 }
 
 main().catch(() => setMessage(screenForErrorCode(null)));
+
+// Grade badge on/off toggle, remembered per device.
+(() => {
+  const btn = document.getElementById('grade-toggle');
+  if (!btn) return;
+  const KEY = 'shuttlematch.hideGrades';
+  const apply = (hide) => {
+    document.body.classList.toggle('hide-grades', hide);
+    btn.textContent = hide ? '급수 보기' : '급수 숨기기';
+    btn.setAttribute('aria-pressed', String(!hide));
+  };
+  let hide = false;
+  try { hide = localStorage.getItem(KEY) === '1'; } catch {}
+  apply(hide);
+  btn.addEventListener('click', () => {
+    hide = !hide;
+    apply(hide);
+    try { localStorage.setItem(KEY, hide ? '1' : '0'); } catch {}
+  });
+})();
