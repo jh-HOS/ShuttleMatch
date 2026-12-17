@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>MintonMatch · 코트 현황</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="css/app.css?v=20261217m">
+  <script type="module" src="js/view.js?v=20261217m"></script>
+</head>
+<body data-layout="fixed-top">
+  <header class="app-header">
+    <h1 class="brand">Minton<span>Match</span></h1>
+    <p id="message" class="message" role="status"></p>
+  </header>
+  <main class="view board-area" style="display:flex;flex-direction:column;gap:1.5rem">
+    <div class="board-head" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem">
+      <h2 id="club-name"></h2>
+      <p id="share-info" class="board-info"></p>
+    </div>
+    <div id="courts" class="courts"></div>
+    <section class="block">
+      <h3 class="block-title">대기 순서</h3>
+      <ul id="participant-list" class="participants"></ul>
+    </section>
+  </main>
+</body>
+</html>

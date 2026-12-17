@@ -93,7 +93,7 @@
     <div id="board" class="board-area flex flex-col gap-space-lg">
       <div class="board-head flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3"><h2 id="club-name-title" class="text-headline-md text-on-surface"></h2><span id="board-live-pill" class="bg-primary-fixed text-on-primary-fixed-variant text-label-md px-2.5 py-0.5 rounded-full" hidden>실시간 코트 현황</span></div>
-        <div class="flex items-center gap-2"><button type="button" id="grade-toggle" class="btn-secondary" aria-pressed="true">급수 숨기기</button><p id="board-info" class="board-info bg-surface-container-low border border-outline-variant/50 rounded-full px-3 py-1 text-label-md text-on-surface-variant tabular-nums"></p></div>
+        <div class="flex items-center gap-2"><button type="button" id="share-link" class="btn-secondary" title="로그인 없이 볼 수 있는 읽기 전용 링크(1시간)">공유 링크</button><button type="button" id="share-revoke" class="btn-ghost" hidden>공유 중지</button><button type="button" id="grade-toggle" class="btn-secondary" aria-pressed="true">급수 숨기기</button><p id="board-info" class="board-info bg-surface-container-low border border-outline-variant/50 rounded-full px-3 py-1 text-label-md text-on-surface-variant tabular-nums"></p></div>
       </div>
       <form id="prep-form" class="panel prep-panel" hidden>
         <div class="prep-head flex items-center justify-between gap-2">

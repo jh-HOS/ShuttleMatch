@@ -3,6 +3,15 @@
 -- reverse order. DESTROYS ALL MintonMatch DATA. Run on the test project first
 -- (plan P3 rollback). Not part of the forward migration sequence.
 
+-- 0004: share links
+drop function if exists public.read_shared_board(text);
+drop function if exists public.revoke_share_links();
+drop function if exists public.create_share_link(text);
+drop function if exists private.read_shared_board(text);
+drop function if exists private.revoke_share_links();
+drop function if exists private.create_share_link(text);
+drop table if exists public.share_links;
+
 -- 0003: functions (public wrappers before the private functions they call)
 drop function if exists public.inspect_merge_ticket(text);
 drop function if exists public.issue_merge_ticket(text);

@@ -7,6 +7,7 @@ import { sessionCommand } from './handlers/session.js';
 import {
   listPlayers, importPlayers, exportPlayers, deletePlayer, createPlayer, updatePlayer,
 } from './handlers/players.js';
+import { createShare, revokeShare, readShare } from './handlers/share.js';
 
 export { jsonError };
 
@@ -66,6 +67,9 @@ register('GET', '/api/players/export', exportPlayers);
 register('POST', '/api/players', createPlayer);
 register('PATCH', '/api/players/:id', updatePlayer);
 register('DELETE', '/api/players/:id', deletePlayer);
+register('POST', '/api/share', createShare);
+register('DELETE', '/api/share', revokeShare);
+register('GET', '/api/share/:token', readShare);
 
 export async function route(request) {
   const { pathname } = new URL(request.url);

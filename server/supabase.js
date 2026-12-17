@@ -28,3 +28,8 @@ export function bearerToken(request) {
   const match = /^Bearer\s+(\S+)$/i.exec(request.headers.get('Authorization') ?? '');
   return match ? match[1] : null;
 }
+
+// Client with no user JWT (role anon). Only for the public read-only share view.
+export function anonClient() {
+  return createClient(env('SUPABASE_URL'), env('SUPABASE_PUBLISHABLE_KEY'), { auth: serverAuth });
+}

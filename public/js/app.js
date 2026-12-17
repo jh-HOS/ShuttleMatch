@@ -1167,3 +1167,32 @@ main().catch(() => setMessage(screenForErrorCode(null)));
     try { localStorage.setItem(KEY, hide ? '1' : '0'); } catch {}
   });
 })();
+
+// Read-only share link (1 hour): anyone with the link sees the live board without logging in.
+(() => {
+  const btn = document.getElementById('share-link');
+  const revoke = document.getElementById('share-revoke');
+  if (!btn || !revoke) return;
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      const { status, body } = await apiFetch('/api/share', { method: 'POST' });
+      if (status !== 201 || !body?.token) return setMessage(screenForErrorCode(body?.code));
+      const url = `${window.location.origin}/view.html#t=${body.token}`;
+      const until = new Date(body.expires_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+      let copied = false;
+      try { await navigator.clipboard.writeText(url); copied = true; } catch {}
+      if (!copied) window.prompt('공유 링크를 복사하세요', url);
+      setMessage(`읽기 전용 공유 링크${copied ? '를 복사했습니다' : ''} · ${until}까지 유효`, 'ok');
+      revoke.hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  revoke.addEventListener('click', async () => {
+    const { status } = await apiFetch('/api/share', { method: 'DELETE' });
+    if (status !== 200) return setMessage(screenForErrorCode(null));
+    revoke.hidden = true;
+    setMessage('공유 링크를 모두 중지했습니다', 'ok');
+  });
+})();
