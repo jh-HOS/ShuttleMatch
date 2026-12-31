@@ -129,6 +129,10 @@ a:hover { color: var(--c-ink); }
   color: var(--c-danger);
 }
 .message:not(:empty) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
   position: sticky;
   top: 0;
   z-index: 4; /* above the fixed-top board (2) and footer (3) */
@@ -139,6 +143,20 @@ a:hover { color: var(--c-ink); }
 }
 .message[data-tone="ok"] { color: var(--c-court-deep); }
 .message[data-tone="ok"]:not(:empty) { background: var(--c-court-tint); border-left-color: var(--c-court); }
+.message-close {
+  flex: none;
+  width: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  margin: calc(-1 * var(--sp-1)) 0;
+  padding: 0;
+  font-size: 1.375rem;
+  line-height: 1;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
 
 /* --- views + panels --- */
 
@@ -1328,6 +1346,9 @@ body select:focus, body input:focus { --tw-ring-color: #0f766e; border-color: #0
   to { outline: 3px solid rgb(20 184 166 / 0); box-shadow: 0 0 16px 6px rgb(20 184 166 / 0); }
 }
 .court-card.flash-blink { animation: flash-court 0.5s ease-out 5 !important; outline-offset: 2px; }
+
+/* Share page: waiting players certain to be in the next match. */
+.participant-next { padding: 4px 8px; font-size: 11px; font-weight: 600; border-radius: 999px; color: #c2410c; background: #ffedd5; white-space: nowrap; }
 
 /* What the badge next to a name shows (#badge-mode). */
 select.badge-mode {

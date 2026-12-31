@@ -39,3 +39,17 @@ export function participantModel(participant) {
     statusLabel: PARTICIPANT_STATUS_LABELS[participant.status] ?? '',
   };
 }
+
+// Waiting players who are certain to be in the next match (mirrors fillCourts_ in shared/matching.js).
+// With one court and 5-8 people left after the match, only the first two are fixed; the rest are drawn.
+export function nextMatchPlayers(state) {
+  if (state?.status !== 'active') return [];
+  let certain = 4;
+  if (state.target_court_count === 1) {
+    const playing = state.courts.flatMap((court) => court.match?.selection_order ?? []);
+    const pending = new Map(state.participants.map((p) => [p.player_id, p.pending_status]));
+    const after = state.queue.length + playing.filter((id) => !pending.get(id)).length;
+    if (playing.length && after > 4 && after <= 8) certain = 2;
+  }
+  return state.queue.slice(0, certain);
+}

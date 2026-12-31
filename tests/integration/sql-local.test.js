@@ -94,7 +94,8 @@ describe('supabase migrations on local Postgres', { skip }, () => {
     const c = spawnSync('psql', ['-X', '-q', '-d', 'postgres', '-c', `create database ${DB}`], { env: ENV, encoding: 'utf8' });
     assert.equal(c.status, 0, c.stderr);
     ok(STUB);
-    for (const f of ['20261216000001_schema.sql', '20261216000002_rls.sql', '20261216000003_rpc.sql']) {
+    for (const f of ['20261216000001_schema.sql', '20261216000002_rls.sql', '20261216000003_rpc.sql',
+      '20261217000004_share_links.sql', '20261231000005_share_links_session.sql']) {
       const r = spawnSync('psql', [...baseArgs(DB), '-f', path.join(MIGRATIONS, f)], { env: ENV, encoding: 'utf8' });
       assert.equal(r.status, 0, `${f}: ${r.stderr}`);
     }
@@ -247,6 +248,48 @@ describe('supabase migrations on local Postgres', { skip }, () => {
     const owners = results.map((r) => { assert.equal(r.status, 0, r.err); return r.out.split('\n').map((l) => l.trim()).filter(Boolean); });
     assert.deepEqual(owners.flat(), [A]);
     assert.deepEqual(json(`select public.inspect_merge_ticket('${hash}');`, asB), { ok: false, code: 'ticket_invalid' });
+  });
+
+  test('공유 링크: 진행 중 모임에서만 생성, 마감·새 모임·중지·24시간 뒤 무효', () => {
+    const C = randomUUID();
+    const asC = { role: 'authenticated', sub: C };
+    const anon = { role: 'anon' };
+    ok(`insert into auth.users (id) values ('${C}');`);
+    ok(`insert into public.clubs (owner_id, name) values ('${C}', 'C클럽');`, asC);
+    const hash = () => randomBytes(32).toString('hex');
+    const create = (h) => json(`select public.create_share_link('${h}');`, asC);
+    const read = (h) => ok(`select public.read_shared_board('${h}');`, anon);
+    let version = 0;
+    const save = (sid, status) => {
+      const r = json(`select public.commit_session('${randomUUID()}', ${version}, '${sid}', '${status}', ${lit({ n: version })}, '{}'::jsonb);`, asC);
+      assert.equal(r.ok, true);
+      version = r.version;
+    };
+
+    assert.equal(create(hash()).code, 'no_active_session');
+    const s1 = randomUUID();
+    save(s1, 'active');
+    const h1 = hash();
+    assert.equal(create(h1).ok, true);
+    assert.equal(JSON.parse(read(h1)).club_name, 'C클럽');
+    save(s1, 'active');
+    assert.equal(JSON.parse(read(h1)).version, version);
+    save(s1, 'closed');
+    assert.equal(read(h1), '');
+    assert.equal(create(hash()).code, 'no_active_session');
+
+    save(randomUUID(), 'active');
+    assert.equal(read(h1), ''); // 이전 모임의 링크는 새 모임을 보여 주지 않는다
+    const h2 = hash();
+    assert.equal(create(h2).ok, true);
+    assert.notEqual(read(h2), '');
+    ok(`update public.share_links set expires_at = now() where token_hash = '${h2}';`);
+    assert.equal(read(h2), '');
+    const h3 = hash();
+    create(h3);
+    assert.equal(ok('select public.revoke_share_links();', asC), '1');
+    assert.equal(read(h3), '');
+    assert.notEqual(psql('select * from public.share_links;', anon).status, 0);
   });
 
   test('R-6: auth 사용자 삭제 시 모든 테이블 cascade 0행', () => {

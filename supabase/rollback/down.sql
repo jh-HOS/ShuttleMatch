@@ -3,7 +3,7 @@
 -- reverse order. DESTROYS ALL MintonMatch DATA. Run on the test project first
 -- (plan P3 rollback). Not part of the forward migration sequence.
 
--- 0004: share links
+-- 0004-0005: share links
 drop function if exists public.read_shared_board(text);
 drop function if exists public.revoke_share_links();
 drop function if exists public.create_share_link(text);

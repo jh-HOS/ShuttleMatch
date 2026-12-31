@@ -1,4 +1,4 @@
-// Read-only share links (1 hour). The raw token is returned to the owner once; the DB keeps
+// Read-only share links (valid until the session is closed, 24 hours at most). The raw token is returned to the owner once; the DB keeps
 // only its sha256 hash (same scheme as merge tickets).
 import { randomBytes } from 'node:crypto';
 import { userClient as defaultUserClient, anonClient as defaultAnonClient, bearerToken } from '../supabase.js';
@@ -14,6 +14,7 @@ export function createShareHandler({ userClient = defaultUserClient, newToken = 
     const { data, error, status } = await userClient(jwt).rpc('create_share_link', { p_token_hash: hashToken(token) });
     if (status === 401) return unauthorized();
     if (error) throw new Error(`create_share_link: ${error.message}`);
+    if (data?.code === 'no_active_session') return jsonError(409, data.code, 'No active session');
     if (!data?.ok) return jsonError(404, data?.code ?? 'club_not_found', 'Club not found');
     return Response.json({ ok: true, token, expires_at: data.expires_at }, { status: 201 });
   };

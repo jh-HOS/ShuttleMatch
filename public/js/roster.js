@@ -3,7 +3,7 @@
 import { decodeCsvBytes, readCsvRows } from '../shared/csv.js';
 import { todaySeoul } from '../shared/csv-plan.js';
 import { normalizeName, playerDisplayName } from '../shared/names.js';
-import { NO_GRADE_LABEL } from '../shared/tags.js';
+import { NO_GRADE_LABEL, formatExperience } from '../shared/tags.js';
 import { playerMessage, deleteConfirmMessage } from '../shared/messages.js';
 
 export { deleteConfirmMessage };
@@ -15,6 +15,11 @@ export function filterRoster(players, query) {
   return players
     .filter((p) => p.deleted_at == null)
     .filter((p) => !q || playerDisplayName(p).normalize('NFC').toLowerCase().includes(q));
+}
+
+// Roster list line under the name: 성별 · 구력.
+export function rosterMeta(p) {
+  return `${p.gender} · ${formatExperience(p.experience_months)}`;
 }
 
 export function playerLine(p) {

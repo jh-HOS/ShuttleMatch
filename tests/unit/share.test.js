@@ -27,6 +27,13 @@ test('POST /api/share without a club -> 404', async () => {
   assert.equal((await handler(authed('POST'))).status, 404);
 });
 
+test('POST /api/share without an active session -> 409 no_active_session', async () => {
+  const handler = createShareHandler({ userClient: rpcClient({ data: { ok: false, code: 'no_active_session' }, status: 200 }) });
+  const res = await handler(authed('POST'));
+  assert.equal(res.status, 409);
+  assert.equal((await res.json()).code, 'no_active_session');
+});
+
 test('share create/revoke require login', async () => {
   for (const method of ['POST', 'DELETE']) {
     const res = await route(new Request('http://localhost/api/share', { method }));

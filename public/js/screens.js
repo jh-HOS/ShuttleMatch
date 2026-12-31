@@ -14,6 +14,7 @@ const MESSAGES = {
   ticket_same_user: '합칠 다른 계정으로 로그인한 뒤 계속하세요.',
   club_exists: '이 계정에는 이미 클럽이 있습니다.',
   invalid_name: '클럽명은 앞뒤 공백을 제외하고 1~20자로 입력하세요.',
+  no_active_session: '모임을 시작한 뒤 공유 링크를 만드세요.',
   name_mismatch: '입력한 클럽명이 버릴 클럽의 이름과 다릅니다.',
 };
 

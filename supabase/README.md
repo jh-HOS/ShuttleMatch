@@ -7,7 +7,9 @@ PRD: `docs/prd/MintonMatch_PRD_v2.3.md` (4.1.1, 4.1.3, 4.2, 4.3.2, 4.3.7) · 계
 | `migrations/20261216000001_schema.sql` | 테이블 5개(`clubs`, `players`, `club_sessions`, `processed_requests`, `merge_tickets`), 제약, 인덱스 |
 | `migrations/20261216000002_rls.sql` | 모든 테이블 RLS 켜기, 역할별 GRANT, 소유자 정책 (`merge_tickets`는 정책 없음) |
 | `migrations/20261216000003_rpc.sql` | `commit_session`, `apply_player_ops`, `delete_player`, `issue_merge_ticket`, `inspect_merge_ticket` |
-| `rollback/down.sql` | 위 3개를 역순으로 삭제 (**모든 데이터 삭제**) |
+| `migrations/20261217000004_share_links.sql` | 읽기 전용 공유 링크 테이블·함수 |
+| `migrations/20261231000005_share_links_session.sql` | 공유 링크를 모임 마감 때까지(최대 24시간) 유효하게 변경 |
+| `rollback/down.sql` | 위 파일들을 역순으로 삭제 (**모든 데이터 삭제**) |
 
 ## 적용 방법 (Dashboard SQL Editor)
 
@@ -16,6 +18,8 @@ PRD: `docs/prd/MintonMatch_PRD_v2.3.md` (4.1.1, 4.1.3, 4.2, 4.3.2, 4.3.7) · 계
    1. `20261216000001_schema.sql`
    2. `20261216000002_rls.sql`
    3. `20261216000003_rpc.sql`
+   4. `20261217000004_share_links.sql`
+   5. `20261231000005_share_links_session.sql`
 3. 각 파일은 한 번만 실행한다 (`create table`은 재실행하면 실패한다).
 4. 확인:
    - Table Editor에서 5개 테이블 모두 "RLS enabled" 표시

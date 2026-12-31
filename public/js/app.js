@@ -3,11 +3,10 @@ import {
   createBrowserClient, loadSession, hasToken, signIn, signOut, linkIdentity, apiFetch, authorizedFetch, redirectUrl,
 } from './auth.js';
 import {
-  filterRoster, playerLine, prepareImport, summarizeImport, deleteResultMessage, deleteConfirmMessage, exportFileName,
+  filterRoster, playerLine, rosterMeta, prepareImport, summarizeImport, deleteResultMessage, deleteConfirmMessage, exportFileName,
   sameProfileText, sameProfileNotice, pickExistingCandidate, playerFormErrorLines, playerFormValues, newPlayerFormValues, registeredOnOrToday,
 } from './roster.js';
 import { playerDisplayName } from '../shared/names.js';
-import { NO_GRADE_LABEL } from '../shared/tags.js';
 import { GRADES } from '../shared/csv-plan.js';
 import { playerMessage } from '../shared/messages.js';
 import { screenForBootstrap, screenForErrorCode, authErrorCodeFromUrl } from './screens.js';
@@ -20,6 +19,7 @@ import { visibleNotices, applyCommand } from '../shared/session-commands.js';
 import { APP_VERSION } from '../shared/version.js';
 import { layoutModeForCourts, courtCssVars } from './layout.js';
 import { diffBoard } from './board-diff.js';
+import { flashChange } from './flash.js';
 import { courtModel, participantModel } from './court-view.js';
 import {
   screenForSession, rosterSessionAction, participantActions, courtActions, swapAction, manualTeamsAction, teamSwapAction,
@@ -48,6 +48,14 @@ function setMessage(text, tone = 'error') {
   const node = $('#message');
   node.textContent = text ?? '';
   node.dataset.tone = tone;
+  if (!text) return;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'message-close';
+  close.textContent = '×';
+  close.setAttribute('aria-label', '알림 닫기');
+  close.addEventListener('click', () => setMessage(''));
+  node.append(close);
 }
 
 function showError(body) {
@@ -471,20 +479,6 @@ function drawParticipant(node, model, participant, state) {
   node.replaceChildren(order, dot, name, grade, tail);
 }
 
-function flashChange(node, className = 'flash-change') {
-  if (!node) return;
-  node.classList.remove('flash-change', 'flash-blink', 'flash-notice');
-  void node.offsetWidth; // restart the animation when the same node changes again
-  node.classList.add(className);
-  // animationend bubbles: ignore a child's (e.g. a name plate's) animation ending first.
-  const done = (event) => {
-    if (event.target !== node) return;
-    node.classList.remove(className);
-    node.removeEventListener('animationend', done);
-  };
-  node.addEventListener('animationend', done);
-}
-
 // Redraws only `changedKeys`; creates/removes nodes as items appear/disappear; reorders on insert.
 function syncKeyed(container, nodes, changedKeys, items, keyOf, tag, draw) {
   const byKey = new Map(items.map((item) => [keyOf(item), item]));
@@ -529,6 +523,7 @@ function renderBoard(state) {
   const screenChanged = screen !== screenForSession(boardState);
   $('#prep-form').hidden = screen !== 'prep';
   $('#session-bar').hidden = screen !== 'board';
+  $('#share-revoke').hidden = screen !== 'board'; // links live as long as the session
   courtsEl.hidden = screen !== 'board';
   noticesEl.hidden = screen !== 'board';
   $('#participants-block').hidden = screen !== 'board';
@@ -645,15 +640,15 @@ function renderRoster() {
     const li = document.createElement('li');
     const text = document.createElement('span');
     text.className = 'roster-name';
-    // Stitch 02: bold name, then a muted "성별 · 급수" meta line.
+    // Stitch 02: bold name, then a muted "성별 · 구력" meta line.
     const nameEl = document.createElement('strong');
     nameEl.className = 'roster-player';
     nameEl.textContent = playerDisplayName(p);
     const meta = document.createElement('span');
     meta.className = 'roster-meta';
-    meta.textContent = `${p.gender} · ${p.grade ?? NO_GRADE_LABEL}`;
+    meta.textContent = rosterMeta(p);
     text.append(nameEl, meta);
-    text.title = playerLine(p);
+    text.title = `${playerDisplayName(p)} · ${rosterMeta(p)}`;
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'btn-ghost btn-compact';
@@ -1169,7 +1164,7 @@ main().catch(() => setMessage(screenForErrorCode(null)));
   });
 })();
 
-// Read-only share link (1 hour): anyone with the link sees the live board without logging in.
+// Read-only share link (until the session is closed): anyone with the link sees the live board without logging in.
 (() => {
   const btn = document.getElementById('share-link');
   const revoke = document.getElementById('share-revoke');
@@ -1180,20 +1175,17 @@ main().catch(() => setMessage(screenForErrorCode(null)));
       const { status, body } = await apiFetch('/api/share', { method: 'POST' });
       if (status !== 201 || !body?.token) return setMessage(screenForErrorCode(body?.code));
       const url = `${window.location.origin}/view.html#t=${body.token}`;
-      const until = new Date(body.expires_at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
       let copied = false;
       try { await navigator.clipboard.writeText(url); copied = true; } catch {}
       if (!copied) window.prompt('공유 링크를 복사하세요', url);
-      setMessage(`읽기 전용 공유 링크${copied ? '를 복사했습니다' : ''} · ${until}까지 유효`, 'ok');
-      revoke.hidden = false;
+      setMessage(`읽기 전용 공유 링크${copied ? '를 복사했습니다' : ''} · 모임 마감 때까지 유효`, 'ok');
     } finally {
       btn.disabled = false;
     }
   });
   revoke.addEventListener('click', async () => {
-    const { status } = await apiFetch('/api/share', { method: 'DELETE' });
+    const { status, body } = await apiFetch('/api/share', { method: 'DELETE' });
     if (status !== 200) return setMessage(screenForErrorCode(null));
-    revoke.hidden = true;
-    setMessage('공유 링크를 모두 중지했습니다', 'ok');
+    setMessage(body?.revoked ? '공유 링크를 모두 중지했습니다' : '공유 중인 링크가 없습니다', 'ok');
   });
 })();
