@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   screenForSession, sessionPlayer, startSessionArgs, rosterSessionAction, participantActions,
   courtActions, swapAction, manualTeamsAction, teamSwapAction, settingsAction, closeAction, dismissNoticeAction, CLOSE_CONFIRM_MESSAGE,
+  badgeText, initialBadgeMode,
 } from '../../public/js/session-view.js';
 import { applyCommand } from '../../shared/session-commands.js';
 
@@ -169,4 +170,20 @@ test('settings, dismiss_notice and close (confirm) are accepted', () => {
   assert.equal(closed.status, 'closed');
   assert.equal(closed.courts.some((c) => c.match), false);
   assert.equal(screenForSession(closed), 'prep');
+});
+
+test('badge next to a name shows grade, experience or nothing', () => {
+  const player = rosterPlayer(1, { grade: 'B', experience_months: 29 });
+  assert.equal(badgeText(player, 'grade'), 'B');
+  assert.equal(badgeText(player, 'experience'), '2년 5개월');
+  assert.equal(badgeText(player, 'none'), '');
+  assert.equal(badgeText({ ...player, grade: null }, 'grade'), '');
+  assert.equal(badgeText(undefined, 'experience'), '');
+});
+
+test('badge mode: saved choice wins, then the former hide setting, then grade', () => {
+  assert.equal(initialBadgeMode('experience', '1'), 'experience');
+  assert.equal(initialBadgeMode(null, '1'), 'none');
+  assert.equal(initialBadgeMode(null, '0'), 'grade');
+  assert.equal(initialBadgeMode('bogus', null), 'grade');
 });

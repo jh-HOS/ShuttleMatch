@@ -1329,5 +1329,10 @@ body select:focus, body input:focus { --tw-ring-color: #0f766e; border-color: #0
 }
 .court-card.flash-blink { animation: flash-court 0.5s ease-out 5 !important; outline-offset: 2px; }
 
-/* Grade badge visibility toggle (#grade-toggle). */
-body.hide-grades .court-grade { display: none !important; }
+/* What the badge next to a name shows (#badge-mode). */
+select.badge-mode {
+  width: auto; flex: none; min-height: 32px; padding: 4px 28px 4px 10px;
+  font-size: 13px; line-height: 20px; border: 1px solid #bdc9c6; border-radius: 8px;
+  background-position: right 6px center; background-size: 16px;
+}
+select.badge-mode[hidden] { display: none; }

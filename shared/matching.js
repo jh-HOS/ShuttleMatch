@@ -5,6 +5,7 @@
 //   - validateSession_: status set is ['active', 'closed']; the "closing needs a match" check is dropped.
 //   - resolveMatch_: the "closing -> closed when all courts empty" branch is dropped.
 //   - changeSession_: the "closing allows complete/close" exception is dropped.
+// Added rule vs v1: chooseTeams_ never pits an all-male pair against an all-female pair, in any mode.
 // CommandError_ is ported from Code.gs (same fields: message, refreshRequired) and also exported as CommandError.
 
 export class CommandError_ extends Error {
@@ -112,9 +113,19 @@ export function sameTeamOrder_(first, second) {
   return Array.isArray(first) && first.length === second.length && first.every((id, i) => id === second[i]);
 }
 
+// 남복 vs 여복: one pair all male, the other all female.
+export function isMenVersusWomen_([first, second], participants) {
+  const gender = (id) => participants.get(id).gender;
+  return gender(first[0]) === gender(first[1]) && gender(second[0]) === gender(second[1]) &&
+    gender(first[0]) !== gender(second[0]);
+}
+
 export function chooseTeams_(selection, participants, mode, random) {
   const [a, b, c, d] = selection;
   let pairings = [[[a, b], [c, d]], [[a, c], [b, d]], [[a, d], [b, c]]];
+  // Only a 2 men + 2 women court has such a pairing, and its other two are both mixed doubles,
+  // so at least two pairings always remain.
+  pairings = pairings.filter((pairing) => !isMenVersusWomen_(pairing, participants));
   if (mode === 'balanced_random') {
     // Split before adding so even two maximum safe month counts compare exactly.
     const base = 2 ** 26;

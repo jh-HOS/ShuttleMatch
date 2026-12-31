@@ -24,6 +24,7 @@ import { courtModel, participantModel } from './court-view.js';
 import {
   screenForSession, rosterSessionAction, participantActions, courtActions, swapAction, manualTeamsAction, teamSwapAction,
   settingsAction, closeAction, dismissNoticeAction, startSessionArgs, MATCHING_MODE_OPTIONS,
+  BADGE_MODE_OPTIONS, badgeText, initialBadgeMode,
 } from './session-view.js';
 
 const PROVIDERS = [['google', '구글'], ['kakao', '카카오']];
@@ -39,6 +40,7 @@ function show(view) {
   for (const name of VIEWS) $(`#view-${name}`).hidden = name !== view;
   if (view !== 'club') delete document.body.dataset.layout;
   $('#club-pill').hidden = view !== 'club';
+  $('#badge-mode').hidden = $('#club-pill').hidden;
 }
 
 // tone: 'error' (default) | 'ok' — only changes styling (data-tone), never the text.
@@ -376,13 +378,13 @@ function courtPlate(name, id, gender) {
 }
 
 function fillCourtGrades(root = document) {
-  const grades = new Map(roster.map((p) => [p.id, p.grade]));
+  const players = new Map(roster.map((p) => [p.id, p]));
   for (const plate of root.querySelectorAll('.court-name[data-player-id], .participants li[data-player-id]')) {
-    const grade = grades.get(plate.dataset.playerId) || '';
+    const text = badgeText(players.get(plate.dataset.playerId), badgeMode);
     const badge = plate.querySelector('.court-grade');
-    badge.textContent = grade;
-    badge.dataset.grade = grade.charAt(0).toUpperCase();
-    badge.hidden = grade === '';
+    badge.textContent = text;
+    badge.dataset.grade = badgeMode === 'grade' ? text.charAt(0).toUpperCase() : '';
+    badge.hidden = text === '';
   }
 }
 
@@ -635,6 +637,7 @@ function enqueueSessionCommand(command, args) {
 // --- roster + CSV (4.3) ---
 
 let roster = [];
+let badgeMode = 'grade'; // what the badge next to a name shows (BADGE_MODE_OPTIONS)
 
 function renderRoster() {
   const prep = screenForSession(boardState) === 'prep';
@@ -1148,23 +1151,21 @@ async function main() {
 
 main().catch(() => setMessage(screenForErrorCode(null)));
 
-// Grade badge on/off toggle, remembered per device.
+// Badge next to each name: 급수 / 구력 / 숨김, remembered per device.
 (() => {
-  const btn = document.getElementById('grade-toggle');
-  if (!btn) return;
-  const KEY = 'shuttlematch.hideGrades';
-  const apply = (hide) => {
-    document.body.classList.toggle('hide-grades', hide);
-    btn.textContent = hide ? '급수 보기' : '급수 숨기기';
-    btn.setAttribute('aria-pressed', String(!hide));
-  };
-  let hide = false;
-  try { hide = localStorage.getItem(KEY) === '1'; } catch {}
-  apply(hide);
-  btn.addEventListener('click', () => {
-    hide = !hide;
-    apply(hide);
-    try { localStorage.setItem(KEY, hide ? '1' : '0'); } catch {}
+  const select = document.getElementById('badge-mode');
+  if (!select) return;
+  const KEY = 'shuttlematch.badgeMode';
+  select.replaceChildren(...BADGE_MODE_OPTIONS.map(([value, label]) => new Option(label, value)));
+  try {
+    badgeMode = initialBadgeMode(localStorage.getItem(KEY), localStorage.getItem('shuttlematch.hideGrades'));
+  } catch {}
+  select.value = badgeMode;
+  fillCourtGrades();
+  select.addEventListener('change', () => {
+    badgeMode = select.value;
+    fillCourtGrades();
+    try { localStorage.setItem(KEY, badgeMode); } catch {}
   });
 })();
 

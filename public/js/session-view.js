@@ -2,6 +2,7 @@
 // maps session state / roster rows to { label, command, args } that app.js turns into
 // [data-mutation] buttons calling enqueueSessionCommand(command, args).
 import { playerDisplayName } from '../shared/names.js';
+import { formatExperience } from '../shared/tags.js';
 import { MAX_PARTICIPANTS_ } from '../shared/matching.js';
 
 export const MATCHING_MODE_OPTIONS = [['balanced_random', '균형 랜덤'], ['random', '완전 랜덤']];
@@ -9,6 +10,23 @@ export const DEFAULT_COURT_COUNT = 4;
 export const DEFAULT_MATCHING_MODE = 'balanced_random';
 
 const GENDER = { 남: 'male', 여: 'female', male: 'male', female: 'female' };
+
+// What the badge next to a player's name shows on the board and the waiting list.
+export const BADGE_MODE_OPTIONS = [['grade', '급수 표시'], ['experience', '구력 표시'], ['none', '표시 안 함']];
+
+// Roster row -> badge text; '' hides the badge.
+export function badgeText(rosterPlayer, mode) {
+  if (!rosterPlayer) return '';
+  if (mode === 'grade') return rosterPlayer.grade ?? '';
+  if (mode === 'experience') return formatExperience(rosterPlayer.experience_months ?? 0);
+  return '';
+}
+
+// Saved choice, falling back to the former show/hide setting ('1' = hidden).
+export function initialBadgeMode(saved, legacyHidden) {
+  if (BADGE_MODE_OPTIONS.some(([value]) => value === saved)) return saved;
+  return legacyHidden === '1' ? 'none' : 'grade';
+}
 
 // PRD 4.2: an active session opens the 경기 화면; none (null or closed) opens the 준비 화면.
 export function screenForSession(state) {
